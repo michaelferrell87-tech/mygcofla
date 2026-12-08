@@ -131,9 +131,14 @@ The home page lists everything waiting on someone, with who it waits on.
 - **Commission is per person.** Salespeople and managers enter their own structure (GP tiers, flat
   or percent, battery add-on) the first time they sign in. It counts only once Alexis approves it,
   and nobody approves their own. The over-$3,000 GP rule is Michael's alone.
-- **APP_URL** is the Vercel address for now, and the address may change later, so it stays an env
-  setting and is never hardcoded. A gcofla.com subdomain (for example my.gcofla.com) is suggested
-  and waiting on Michael's answer.
+- **APP_URL:** keep the Vercel address for now (Michael, Dec 8). A move to a gcofla.com address is
+  likely later, so APP_URL stays an env setting and is never hardcoded.
+- **QR sticker links survive an address change.** Stickers encode a short path, `/q/<code>`, that
+  only looks the cart up and redirects, so nothing on the sticker depends on page layout. The
+  address part is printed too, so when the app moves: keep the old Vercel address answering and
+  sending `/q/` links on to the new one (as MySSP does for ssp-crm.vercel.app), and print stickers
+  in bulk only once the final address is set. The code is a random token rather than the serial, so
+  a sticker can't be used to guess other carts.
 - **Floor plan:** per cart, labeled "Floor plan", options DLL, VGM and Kawasaki. The word "lender"
   doesn't appear on screen.
 - **Payment confirmed:** a payment rung in Lightspeed counts. ACH, QuoteMachine and check payments
@@ -145,7 +150,7 @@ The home page lists everything waiting on someone, with who it waits on.
 
 - Michael: create the repo (above).
 - Caleb: GCR API docs and access.
-- Whether to move the app to a gcofla.com subdomain (for example my.gcofla.com).
+- When to move from the Vercel address to a gcofla.com address (likely later).
 - Each salesperson's and manager's commission plan, entered at first sign-in, including Michael's
   over-$3,000 GP rate.
 - Whether Lightspeed sale lines can carry extended warranties, so they come in on their own.
