@@ -22,7 +22,12 @@ async function open(): Promise<Db> {
   if (url) {
     const { Pool } = await import("@neondatabase/serverless");
     const { drizzle } = await import("drizzle-orm/neon-serverless");
-    return drizzle(new Pool({ connectionString: url }), { schema }) as unknown as Db;
+    const { attachDatabasePool } = await import("@vercel/functions");
+    // A small pool, kept between requests on Fluid compute. attachDatabasePool lets Vercel close idle
+    // connections before the instance suspends, so none are left hanging open on Neon.
+    const pool = new Pool({ connectionString: url, max: 5, idleTimeoutMillis: 10_000 });
+    attachDatabasePool(pool);
+    return drizzle(pool, { schema }) as unknown as Db;
   }
   if (process.env.VERCEL_ENV === "production") throw new Error("DATABASE_URL is not set for production.");
   const db = await memoryDb();
