@@ -32,15 +32,14 @@ production build. It runs with no setup: with `DATABASE_URL` empty it uses an in
 the close steps, and every outside step goes through a journal so nothing is retried blindly.
 
 **Blocked, and on whom:**
-- **GitHub repo:** GitHub refused to let Claude create it. Michael creates an empty private repo
-  `mygcofla` under `michaelferrell87-tech`, and adds it to the Claude GitHub app if that app is set to
-  selected repos. Then the code is pushed (one local commit history is ready).
-- **Vercel:** project `mygcofla` gets created right after the push. Env values need Michael's word.
+- **Vercel env values:** project `mygcofla` exists (team "Michael Ferrell") and built `main` to
+  production at mygcofla.vercel.app, but no env vars are set yet, so the live app refuses to start
+  (no `DATABASE_URL`). Env values need Michael's word.
 - **GCR listings API:** Caleb owes the docs (and the ~$50/month access). Until then the website
   adapter is a fake, and John may drop GCR anyway.
 
-Where the code is until the push: the project's shared files, folder `mygcofla` (with its `.git`)
-and `mygcofla-main.bundle` (`git clone mygcofla-main.bundle mygcofla`).
+**Repo:** [michaelferrell87-tech/mygcofla](https://github.com/michaelferrell87-tech/mygcofla),
+private, created and `main` pushed on Dec 8, 2026.
 
 ## Where we're going
 
@@ -148,7 +147,6 @@ The home page lists everything waiting on someone, with who it waits on.
 
 ## Still open
 
-- Michael: create the repo (above).
 - Caleb: GCR API docs and access.
 - When to move from the Vercel address to a gcofla.com address (likely later).
 - Each salesperson's and manager's commission plan, entered at first sign-in, including Michael's
@@ -157,9 +155,9 @@ The home page lists everything waiting on someone, with who it waits on.
 - Warranty registration steps for HuntVe, Kawasaki and the battery makers.
 - DEQ workbook columns; whether DLL, VGM or Kawasaki can export statements; monthly budget.
 
-## Next steps after the push
+## Next steps
 
-1. Create Vercel project `mygcofla` from the repo (Next.js preset). Verify the team first.
+1. ~~Create Vercel project `mygcofla` from the repo.~~ Done Dec 8 (team "Michael Ferrell").
 2. Create a Neon database (Vercel's Neon integration is simplest), set `DATABASE_URL`, run
    `npm run db:migrate`, then `STAFF_CONFIRM=yes npm run db:staff`.
 3. Set env vars (names in `.env.example`): `APP_URL`, `SESSION_SECRET`, `OWNER_EMAILS`,
@@ -172,7 +170,7 @@ The home page lists everything waiting on someone, with who it waits on.
 ## Related repos
 
 Every repo Claude can see under Michael's GitHub, read on Dec 8, 2026. All are private. The links
-work only for people with access. `mygcofla` itself doesn't exist yet (see "Where we are"). This
+work only for people with access. This
 session sees only repos attached to it, so any other repo under the account isn't listed here.
 
 | Repo | What it is | How it relates to MyGCOFLA |
@@ -193,9 +191,9 @@ has said yet.
 
 | Account or service | What MyGCOFLA uses it for | Owner or contact | Status |
 |---|---|---|---|
-| GitHub, `michaelferrell87-tech` | Code; the `mygcofla` repo | Michael. Joel (GitHub `joelferrell`) has a fork of Work-Hub and admin on ssp-crm. | Repo not created yet |
-| Claude GitHub app | Lets Claude Code push and open pull requests | Michael | Add `mygcofla` to it if the app is set to selected repos |
-| Vercel | Hosting, previews, cron; later Blob, Queues and AI Gateway | Michael; which team to use is unverified | Project `mygcofla` not created yet. Existing projects include `ssp` and the Amigo Desk site. |
+| GitHub, `michaelferrell87-tech` | Code; the `mygcofla` repo | Michael. Joel (GitHub `joelferrell`) has a fork of Work-Hub and admin on ssp-crm. | Repo created Dec 8, `main` pushed |
+| Claude GitHub app | Lets Claude Code push and open pull requests | Michael | Has access to `mygcofla` (Claude pushed to it Dec 8) |
+| Vercel | Hosting, previews, cron; later Blob, Queues and AI Gateway | Michael; team "Michael Ferrell" | Project `mygcofla` created Dec 8 and building `main`; no env vars yet. Existing projects include `ssp` and the Amigo Desk site. |
 | Neon | Postgres for the app (a branch per preview suggested) | Michael | Database not created yet |
 | Microsoft 365 / Entra ID (gcofla.com) | Staff sign-in, once per device | Tenant admin: unknown | App registration needed (docs/ENTRA.md) |
 | Microsoft Graph, SharePoint and Teams | Sold Inventory WITH DEQ and the commission workbook while they're still used; manuals; rental calendar | Michael's SharePoint work folder; workbook owners unknown | Stub; rows wait in the app |
@@ -309,5 +307,4 @@ Desk), and people, mostly Michael, carry every hand-off. The plan doc found:
 **How tonight went (Dec 7 to 8).** Michael asked for an ERP in SSP's style with Tech Assist built
 in, decided it sits on top of Lightspeed, named it MyGCOFLA and picked the sold-car close as phase
 1. The app was built and tested the same night, then reshaped by his answers (listed under
-"Decisions Michael made on Dec 8"). The repo is the one step left before it goes to GitHub and
-Vercel.
+"Decisions Michael made on Dec 8"). The repo and the Vercel project were created on Dec 8.
