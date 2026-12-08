@@ -337,3 +337,37 @@ export const auditEvents = pgTable("audit_event", {
   after: jsonb("after"),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("audit_subject").on(t.subject)]);
+
+// The company's one Lightspeed connection (docs/LIGHTSPEED.md). Lightspeed hands out a new refresh
+// token at every renewal, so it lives here, sealed with TOKEN_KEY (src/lib/sealed.ts), not in an env
+// var. A renewal writes only if the row still holds the token it renewed from, so two servers can't
+// overwrite each other (ported from MySSP's lib/ls/http.js).
+export const lightspeedConnection = pgTable("lightspeed_connection", {
+  accountId: text("account_id").primaryKey(),
+  accountName: text("account_name").notNull().default(""),
+  refreshToken: text("refresh_token").notNull(),          // sealed
+  accessToken: text("access_token"),                      // sealed
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  scope: text("scope").notNull().default(""),
+  connectedBy: text("connected_by"),
+  connectedAt: timestamp("connected_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// A Connect Lightspeed press waiting for Lightspeed to send the person back (10 minutes, single use).
+export const oauthStates = pgTable("oauth_state", {
+  state: text("state").primaryKey(),
+  verifier: text("verifier").notNull(),
+  personId: text("person_id"),
+  created: created(),
+});
+
+// Lightspeed's employee list as last read, so an owner can add each one as staff with a role.
+// Reading it changes nothing in Lightspeed.
+export const lsEmployees = pgTable("ls_employee", {
+  id: text("id").primaryKey(),                            // Lightspeed employeeID
+  firstName: text("first_name").notNull().default(""),
+  lastName: text("last_name").notNull().default(""),
+  email: text("email"),
+  archived: boolean("archived").notNull().default(false),
+  syncedAt: timestamp("synced_at", { withTimezone: true }).notNull().defaultNow(),
+});
