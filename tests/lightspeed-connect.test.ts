@@ -134,6 +134,7 @@ describe("reading shops and employees", () => {
   beforeEach(async () => { db = await memoryDb(); await seedDemo(db); await db.update(people).set({ lightspeedEmployeeId: null }).where(eq(people.id, "p_owner")); });
 
   it("matches each store to its shop by name and lists the rest", async () => {
+    await db.update(stores).set({ lightspeedShopId: null });   // a read fills only stores with no shop yet; the demo's are made up
     const lines = await syncShops(db, ls, owner.id);
     const got = Object.fromEntries((await db.select().from(stores)).map((s) => [s.id, s.lightspeedShopId]));
     expect(got).toMatchObject({ westlake: "11", bossier: "12", "baton-rouge": "13", "new-orleans": "14" });

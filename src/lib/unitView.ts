@@ -2,13 +2,15 @@
 import { and, eq, desc } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { units, stores, deals, dealUnits, payments, deqEntries, commissionLines, listings, warrantyRegistrations, floorplanLines, qrCodes, customers, journal, extendedWarranties } from "@/db/schema";
+import { adapters, type Adapters } from "@/adapters";
 import { closeSteps, paymentState } from "./status";
 import { currentOwner } from "./owner";
 import { floorView } from "./floorplan";
 import { DEFAULT_RULES } from "./rules";
 import { todayCentral } from "./util";
 
-export async function unitView(db: Db, unitId: string) {
+// The website adapter's supports flags say what the close and the Website card can promise.
+export async function unitView(db: Db, unitId: string, a: Pick<Adapters, "website"> = adapters()) {
   const [unit] = await db.select().from(units).where(eq(units.id, unitId));
   if (!unit) return null;
   const [store] = await db.select().from(stores).where(eq(stores.id, unit.storeId));
@@ -26,10 +28,13 @@ export async function unitView(db: Db, unitId: string) {
   const [qr] = await db.select().from(qrCodes).where(eq(qrCodes.unitId, unitId));
   const owner = await currentOwner(db, unitId);
   const outside = await db.select().from(journal).where(eq(journal.subject, `unit:${unitId}`));
+  // Outside steps to check by hand: unclear or refused. "Not connected" ones sent nothing, so they aren't here.
+  const handChecks = outside.filter((j) => j.state === "uncertain" || j.state === "failed");
+  const site = a.website.supports;
   const steps = deal && pay ? closeSteps({
     deq: deq ?? null, commission: commission ?? null, owner, dealCustomerId: deal.customerId, payment: pay.state,
-    listing: listing ?? null, warranty, floorplan: floor ?? null, qr: qr?.code ?? null,
+    listing: listing ?? null, warranty, floorplan: floor ?? null, qr: qr?.code ?? null, websiteConnected: site.delist,
   }) : [];
   const floorNow = floor ? floorView({ floorDate: floor.floorDate, interestStart: floor.interestStart, curtailments: floor.curtailments }, todayCentral(), DEFAULT_RULES.floorplanWarnDays) : null;
-  return { unit, store, deal, pays, pay, customer, deq, commission, listing, warranty, extended, floor, floorNow, qr, owner, outside, steps };
+  return { unit, store, deal, pays, pay, customer, deq, commission, listing, warranty, extended, floor, floorNow, qr, owner, outside, handChecks, site, steps };
 }

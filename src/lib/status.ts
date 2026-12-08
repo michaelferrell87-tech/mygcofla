@@ -14,7 +14,9 @@ export function paymentState(deal: { saleTotalCents: number; financeApproved: bo
 // It drives the website delist and commission.
 export const isConfirmed = (s: PaymentState) => s === "paid";
 
-export type StepView = { key: string; label: string; state: "done" | "waiting" | "todo" | "problem"; detail: string };
+// "manual": MyGCOFLA can't do or see this step, so a person does it by hand outside the app. It is
+// never an alarm and never holds a cart open: count it as done in any overall status.
+export type StepView = { key: string; label: string; state: "done" | "waiting" | "todo" | "problem" | "manual"; detail: string };
 
 export type CloseFacts = {
   deq: { workbookState: string } | null;
@@ -26,6 +28,9 @@ export type CloseFacts = {
   warranty: { how: string; registeredAt: Date | null; deadline: string | null; make: string }[];
   floorplan: { payoffState: string } | null;
   qr: string | null;
+  // The website adapter can take a listing down (its supports.delist). Left out, it counts as not
+  // connected, so the close never says a cart isn't listed on a site it can't see.
+  websiteConnected?: boolean;
 };
 
 // Every step of the sold-car close, as done or what's missing, for the unit's page and the lists.
@@ -34,14 +39,16 @@ export function closeSteps(f: CloseFacts): StepView[] {
   const out: StepView[] = [];
   out.push({ key: "payment", label: "Payment", state: confirmed ? "done" : "waiting", detail: { unpaid: "Unpaid", deposit: "Deposit taken, balance due", paid: "Paid in full", financed: "Finance approved, waiting on funds" }[f.payment] });
   out.push(!f.deq ? { key: "deq", label: "Sold with DEQ row", state: "todo", detail: "No DEQ row yet" }
-    : { key: "deq", label: "Sold with DEQ row", state: "done", detail: f.deq.workbookState === "appended" ? "In MyGCOFLA and the workbook" : "In MyGCOFLA; the workbook copy waits until Graph is connected" });
+    : { key: "deq", label: "Sold with DEQ row", state: "done", detail: f.deq.workbookState === "appended" ? "In MyGCOFLA and the workbook" : "In MyGCOFLA. The workbook copy isn't automatic yet." });
   out.push(!f.commission ? { key: "commission", label: "Commission line", state: "todo", detail: "Not drafted" }
     : f.commission.state === "needs_rule" ? { key: "commission", label: "Commission line", state: "problem", detail: "No rule on file covers this sale" }
     : f.commission.state === "waiting_on_funds" ? { key: "commission", label: "Commission line", state: "waiting", detail: "Waiting on funds" }
     : { key: "commission", label: "Commission line", state: "done", detail: f.commission.state === "paid" ? "Paid" : "Ready for the Wednesday list" });
   out.push(f.owner && f.owner.toCustomerId === f.dealCustomerId ? { key: "owner", label: "Owner record", state: "done", detail: f.qr ? `Moved to the customer; QR ${f.qr} opens their cart` : "Moved to the customer" }
     : { key: "owner", label: "Owner record", state: "todo", detail: "Owner not moved to the customer" });
-  out.push(!f.listing || f.listing.state === "draft" ? { key: "website", label: "Website", state: "done", detail: "Not listed" }
+  // No listing, or only a draft: MyGCOFLA can say "Not listed" only when it is connected to the site.
+  out.push(!f.listing || f.listing.state === "draft" ? (f.websiteConnected ? { key: "website", label: "Website", state: "done", detail: "Not listed" }
+      : { key: "website", label: "Website", state: "manual", detail: "MyGCOFLA isn't connected to the website yet. If this cart is listed, take it down on the GCR site by hand." })
     : f.listing.state === "delisted" ? { key: "website", label: "Website", state: "done", detail: "Taken off the website" }
     : !confirmed ? { key: "website", label: "Website", state: "waiting", detail: "Still listed; comes down once payment is confirmed" }
     : { key: "website", label: "Website", state: "problem", detail: f.listing.lastError ? `Still listed: ${f.listing.lastError}` : "Still listed after a confirmed sale" });

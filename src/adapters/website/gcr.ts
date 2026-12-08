@@ -9,7 +9,7 @@
 import type { ListingPayload, WebsiteAdapter } from "./types";
 import { NotConnectedError } from "../errors";
 
-const WAITING = "GCR's listing API isn't connected yet (waiting on the API docs from Caleb and the $50/mo access). Do this one on the GCR site by hand.";
+const WAITING = "The website isn't connected to MyGCOFLA yet. Do this one on the GCR site by hand.";
 
 export class GcrWebsite implements WebsiteAdapter {
   readonly name = "gcr";

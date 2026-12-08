@@ -9,7 +9,7 @@ import { daysBetween, todayCentral } from "./util";
 import { END_REMINDER_DAYS } from "./extendedWarranty";
 import { pendingPlans } from "./commissionPlan";
 
-export type ExceptionItem = { kind: string; title: string; detail: string; unitId?: string; tone: "red" | "amber" };
+export type ExceptionItem = { kind: string; title: string; detail: string; unitId?: string; href?: string; tone: "red" | "amber" };
 
 export async function exceptions(db: Db, storeId?: string): Promise<ExceptionItem[]> {
   const today = todayCentral();
