@@ -19,7 +19,9 @@ anything else is recorded as zapier. QuoteMachine, ACH, check and zapier payment
 rung in Lightspeed counts on its own.
 
 ## finance-approved
-A lender approved the customer's financing. Counts as a confirmed sale (delist, commission).
+A lender approved the customer's financing. Shown on the deal as "Finance approved, waiting on
+funds". It does not confirm the sale: the delist and commission wait until the lender's funds are
+recorded as a payment and Alexis or Keelie (or an owner) confirms them.
 
 ```json
 { "lightspeedSaleId": "70001", "lender": "Sheffield", "ref": "SHF-889" }

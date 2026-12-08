@@ -11,7 +11,7 @@ export const STAFF: StaffEntry[] = [
   // Confirms check, ACH and QuoteMachine payments; approves commission plans and weekly commission.
   { name: "Alexis Sanders", email: "alexis@gcofla.com", role: "office", duties: ["confirms_payments", "approves_commission"], canSeeCommission: true },
   // Also confirms ACH and QuoteMachine payments. Her address isn't confirmed yet, so she is skipped until it's filled in.
-  { name: "Keelie", email: null, role: "office", duties: ["confirms_payments"], note: "full name and gcofla.com address to confirm" },
+  { name: "Keelie", email: "keelie@gcofla.com", role: "office", duties: ["confirms_payments"] },
   // Gets the warranty registrations. Shop role: sees carts, owners and warranty steps, no money.
   { name: "Jordon Chargois", email: "jordon@gcofla.com", role: "shop", duties: ["warranty_registrations"] },
 ];

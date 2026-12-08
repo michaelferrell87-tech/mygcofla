@@ -13,7 +13,9 @@ import { runCloseSteps } from "./close/markSold";
 
 export type ManualPayment = { dealId: string; source: "check" | "ach" | "quotemachine" | "finance" | "zapier"; outsideId: string; amountCents: number; receivedOn?: string; by: string };
 
-export const COUNTS_WHEN_RECORDED = ["lightspeed", "finance"];
+// A payment rung in Lightspeed counts once recorded. Everything else, lender funding included,
+// waits for a payment confirmer (Alexis, Keelie or an owner) to confirm the funds arrived.
+export const COUNTS_WHEN_RECORDED = ["lightspeed"];
 export const canConfirmPayments = (a: { role: string; duties?: string[] } | null) => Boolean(a && (a.role === "owner" || a.duties?.includes("confirms_payments")));
 
 export async function addPayment(db: Db, a: Adapters, p: ManualPayment & { byCanConfirm?: boolean }) {

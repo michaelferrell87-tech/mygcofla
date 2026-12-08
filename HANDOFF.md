@@ -91,7 +91,8 @@ matches; the sale has a customer; the sale totals more than $0; the sale was run
 store; this sale isn't already closed for this cart.
 
 Then the close steps, each tracked until done:
-- **Payment status.** Paid in full or finance approved = confirmed.
+- **Payment status.** Confirmed only when verified funds cover the sale. Finance approval shows
+  as "waiting on funds".
 - **Sold with DEQ row**, kept in the app; the workbook append waits on Microsoft Graph.
 - **Commission line** from the salesperson's approved plan, held until funds are confirmed.
 - **Owner record** moved to the customer, keyed by serial.
@@ -123,24 +124,28 @@ The home page lists everything waiting on someone, with who it waits on.
 - **Extended warranties:** provider, policy number, coverage, start and end dates and term on the
   cart and the owner record. A customer notice is drafted; an owner or manager approves it; a person
   sends it and marks it sent. Nothing sends by itself. Coverage ending within 30 days is flagged.
-- **Zapier:** the company has an account; Alexis doesn't own it.
+- **Zapier:** Michael's own account ($30 a month); Alexis doesn't own it.
 - **Alexis Sanders** (alexis@gcofla.com) confirms payments and approves commission plans and the
-  weekly commission. **Keelie** also confirms payments (her address is still to be confirmed).
+  weekly commission. **Keelie** (keelie@gcofla.com) also confirms ACH and QuoteMachine payments.
 - **Jordon Chargois** (jordon@gcofla.com) gets the warranty registrations.
 - **Commission is per person.** Salespeople and managers enter their own structure (GP tiers, flat
   or percent, battery add-on) the first time they sign in. It counts only once Alexis approves it,
   and nobody approves their own. The over-$3,000 GP rule is Michael's alone.
-- **APP_URL** is the Vercel address for now; a company domain can replace it.
+- **APP_URL** is the Vercel address for now, and the address may change later, so it stays an env
+  setting and is never hardcoded. A gcofla.com subdomain (for example my.gcofla.com) is suggested
+  and waiting on Michael's answer.
 - **Floor plan:** per cart, labeled "Floor plan", options DLL, VGM and Kawasaki. The word "lender"
   doesn't appear on screen.
 - **Payment confirmed:** a payment rung in Lightspeed counts. ACH, QuoteMachine and check payments
-  wait for Alexis or Keelie (or an owner) to confirm.
+  wait for Alexis or Keelie (or an owner) to confirm. A financed sale counts as paid only when
+  verified funds are received, not when the financing is approved, so the delist and commission
+  wait for the funds.
 
 ## Still open
 
 - Michael: create the repo (above).
 - Caleb: GCR API docs and access.
-- Keelie's full name and gcofla.com address (she's skipped by `db:staff` until then).
+- Whether to move the app to a gcofla.com subdomain (for example my.gcofla.com).
 - Each salesperson's and manager's commission plan, entered at first sign-in, including Michael's
   over-$3,000 GP rate.
 - Whether Lightspeed sale lines can carry extended warranties, so they come in on their own.
@@ -191,7 +196,7 @@ has said yet.
 | Microsoft Graph, SharePoint and Teams | Sold Inventory WITH DEQ and the commission workbook while they're still used; manuals; rental calendar | Michael's SharePoint work folder; workbook owners unknown | Stub; rows wait in the app |
 | Lightspeed Retail (R-Series) | System of record for money, stock and sales. Read only in phase 1. | Michael (has the API client) | Real client written; needs credentials set in Vercel |
 | QuoteMachine | Invoices and payments for term customers; its payments wait for confirmation | Unknown | Read later through a hook or the extension |
-| Zapier | Glue between apps that have no API worth building against; each Zap reports to the journal | Company account. Owner unknown; not Alexis. | Not connected. Michael said don't connect or sign in yet. |
+| Zapier | Glue between apps that have no API worth building against; each Zap reports to the journal | Michael's own account ($30 a month). | Not connected. Michael said don't connect or sign in yet. |
 | GCR | Company website and its vehicle listings API (about $50 a month) for publish, update and delist | Caleb owes the API docs. John may drop GCR. | Fake adapter until the docs arrive |
 | Motorcode 2.0 | QR owner records, being replaced by MyGCOFLA's owner record | Vendor | No contract going forward. A one-time export of owners and carts would help. |
 | Floor plan: DLL, VGM, Kawasaki | Financed stock, curtailments, payoffs per cart | Unknown | Statements uploaded by hand for now |

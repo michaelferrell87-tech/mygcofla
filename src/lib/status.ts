@@ -10,8 +10,9 @@ export function paymentState(deal: { saleTotalCents: number; financeApproved: bo
   return { state, paidCents: paid, dueCents: due };
 }
 
-// Confirmed = paid in full or finance approved. It drives the website delist and commission.
-export const isConfirmed = (s: PaymentState) => s === "paid" || s === "financed";
+// Confirmed = verified funds received in full (Michael, Dec 8): finance approval alone is not enough.
+// It drives the website delist and commission.
+export const isConfirmed = (s: PaymentState) => s === "paid";
 
 export type StepView = { key: string; label: string; state: "done" | "waiting" | "todo" | "problem"; detail: string };
 
@@ -31,7 +32,7 @@ export type CloseFacts = {
 export function closeSteps(f: CloseFacts): StepView[] {
   const confirmed = isConfirmed(f.payment);
   const out: StepView[] = [];
-  out.push({ key: "payment", label: "Payment", state: confirmed ? "done" : "waiting", detail: { unpaid: "Unpaid", deposit: "Deposit taken, balance due", paid: "Paid in full", financed: "Finance approved" }[f.payment] });
+  out.push({ key: "payment", label: "Payment", state: confirmed ? "done" : "waiting", detail: { unpaid: "Unpaid", deposit: "Deposit taken, balance due", paid: "Paid in full", financed: "Finance approved, waiting on funds" }[f.payment] });
   out.push(!f.deq ? { key: "deq", label: "Sold with DEQ row", state: "todo", detail: "No DEQ row yet" }
     : { key: "deq", label: "Sold with DEQ row", state: "done", detail: f.deq.workbookState === "appended" ? "In MyGCOFLA and the workbook" : "In MyGCOFLA; the workbook copy waits until Graph is connected" });
   out.push(!f.commission ? { key: "commission", label: "Commission line", state: "todo", detail: "Not drafted" }

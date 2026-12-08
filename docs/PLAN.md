@@ -244,7 +244,7 @@ Salesperson or Michael presses Mark sold on the unit and picks the customer; the
 
 The ERP checks the full serial against the sale line and the unit record. A mismatch stops the close and says which field.
 
-Payment status: the deal reads unpaid, deposit, paid in full or financed, refreshed from Lightspeed payments every 15 minutes. QuoteMachine, check, ACH and lender funding are marked by a person, or by a Zapier step where the source has one. Confirmed means paid in full or finance approved, and that state drives the website delist and the commission.
+Payment status: the deal reads unpaid, deposit, paid in full or financed, refreshed from Lightspeed payments every 15 minutes. QuoteMachine, check, ACH and lender funding are marked by a person, or by a Zapier step where the source has one. Confirmed means verified funds received in full (finance approval alone is not enough, per Michael on Dec 8), and that state drives the website delist and the commission.
 
 DEQ: writes the Sold with DEQ row in its own table, and appends the same row to the workbook through Microsoft Graph while the workbook is still used.
 
@@ -276,7 +276,7 @@ Put on the website: once a unit has a price and photos, one press, Publish, send
 Until it has a price, the unit stays on the site manager's unpriced list.
 
 3. Floor plan per cart (phase 1)
-Each floor-planned unit carries its line: lender (DLL Finance, dealer account 4705 today), transaction number, floor date, financed amount, interest start date and rate (for example 1-month Term SOFR plus 4.50%), the curtailment schedule and the payoff.
+Each floor-planned unit carries its line: lender (DLL Finance today), transaction number, floor date, financed amount, interest start date and rate (for example 1-month Term SOFR plus 4.50%), the curtailment schedule and the payoff.
 
 Source: DLL's Consolidated Transaction Document PDF is uploaded and read, and each line is matched to its unit by serial. Reading it straight from salesbc's mail waits for the email phase.
 

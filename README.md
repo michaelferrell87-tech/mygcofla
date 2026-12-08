@@ -11,7 +11,7 @@ form ready to print, and takes the cart off the website once payment is confirme
 done, waiting or a problem on the cart's page and on the home page's exception list.
 
 Also in phase 1: receiving a vendor invoice into carts with QR stickers, one-press website listing,
-payment marking (checks, ACH, QuoteMachine, finance approval, or by Zap), and the floor plan per cart.
+payment marking (checks, ACH, QuoteMachine, lender funding, or by Zap; a sale counts as paid only once verified funds are received), and the floor plan per cart.
 
 ## Stack
 Next.js 16 (App Router) · React 19 · TypeScript · Drizzle ORM · Neon Postgres (PGlite in memory with

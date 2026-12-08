@@ -31,6 +31,8 @@ describe("payment state", () => {
     expect(paymentState(deal, [{ amountCents: 1000, state: "cleared" }]).state).toBe("paid");
     expect(paymentState({ ...deal, financeApproved: true }, []).state).toBe("financed");
     expect(isConfirmed("deposit")).toBe(false);
+    expect(isConfirmed("financed")).toBe(false);
+    expect(isConfirmed("paid")).toBe(true);
   });
   it("a live listing waits while unconfirmed and is a problem after", () => {
     const f = { deq: null, commission: null, owner: null, dealCustomerId: "c", listing: { state: "live", lastError: null }, warranty: [], floorplan: null, qr: null };
