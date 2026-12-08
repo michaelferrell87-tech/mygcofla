@@ -2,12 +2,13 @@
 
 import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { units, deals, dealUnits, deqEntries, listings, commissionLines, floorplanLines, warrantyRegistrations, journal, extendedWarranties, payments } from "@/db/schema";
+import { units, deals, dealUnits, deqEntries, listings, commissionLines, floorplanLines, warrantyRegistrations, journal, extendedWarranties, payments, hookPosts } from "@/db/schema";
 import { floorView } from "./floorplan";
 import { DEFAULT_RULES } from "./rules";
-import { daysBetween, todayCentral } from "./util";
+import { daysBetween, dollars, todayCentral } from "./util";
 import { END_REMINDER_DAYS } from "./extendedWarranty";
 import { pendingPlans } from "./commissionPlan";
+import { NO_DEAL, describePost } from "./zapierHooks";
 
 export type ExceptionItem = { kind: string; title: string; detail: string; unitId?: string; tone: "red" | "amber" };
 
@@ -42,7 +43,12 @@ export async function exceptions(db: Db, storeId?: string): Promise<ExceptionIte
   // Payments recorded but not confirmed yet (ACH, QuoteMachine, checks)
   for (const p of await db.select().from(payments).where(eq(payments.state, "pending"))) {
     const [du] = await db.select().from(dealUnits).where(eq(dealUnits.dealId, p.dealId));
-    if (du && byId.has(du.unitId)) out.push({ kind: "payment_unconfirmed", title: "Payment to confirm", detail: `${label(du.unitId)}: ${p.source} ${p.outsideId ?? ""}`, unitId: du.unitId, tone: "amber" });
+    if (du && byId.has(du.unitId)) out.push({ kind: "payment_unconfirmed", title: "Payment to confirm", detail: `${label(du.unitId)}: ${p.source} ${p.outsideId ?? ""} · ${dollars(p.amountCents)}`, unitId: du.unitId, tone: "amber" });
+  }
+  // Payments a Zap posted (QuoteMachine) that match no sale in MyGCOFLA yet, or that failed to apply
+  for (const h of await db.select().from(hookPosts).where(and(eq(hookPosts.handled, false), eq(hookPosts.hook, "payment")))) {
+    const waiting = h.error === NO_DEAL;
+    out.push({ kind: "payment_unmatched", title: waiting ? "QuoteMachine payment waiting on a sale" : "QuoteMachine payment not applied", detail: `${describePost(h.body as Record<string, unknown>)}${waiting ? "" : `: ${h.error ?? ""}`}`, tone: waiting ? "amber" : "red" });
   }
   // Commission plans waiting on the approver, and lines ready for this week's approval
   for (const pl of await pendingPlans(db)) out.push({ kind: "commission_plan", title: "Commission plan to approve", detail: pl.person?.name ?? pl.personId, tone: "amber" });

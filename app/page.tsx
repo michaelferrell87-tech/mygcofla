@@ -13,7 +13,7 @@ export default async function Home() {
   if (!actor) return <p><a href="/signin">Sign in</a> to see MyGCOFLA.</p>;
   // Salespeople and managers enter their commission plan the first time they sign in.
   if (await needsPlan(db, actor)) redirect("/commission/mine");
-  const MONEY = ["commission_rule", "commission_plan", "commission_ready", "payoff", "floor_curtailment", "floor_past_term", "unpriced", "payment_unconfirmed"];
+  const MONEY = ["commission_rule", "commission_plan", "commission_ready", "payoff", "floor_curtailment", "floor_past_term", "unpriced", "payment_unconfirmed", "payment_unmatched"];
   const list = (await exceptions(db)).filter((e) => (!e.kind.startsWith("commission") || seesCommission(actor)) && (!MONEY.includes(e.kind) || seesMoney(actor)));
   const holders = await holdersByDuty(db);
   const forWho = (kind: string) => { const d = DUTY_FOR_KIND[kind]; return d && holders[d]?.length ? holders[d]!.join(", ") : ""; };

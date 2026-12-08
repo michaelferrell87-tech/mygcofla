@@ -13,7 +13,9 @@ A payment Lightspeed doesn't carry (QuoteMachine, ACH, a lender funding).
 ```json
 { "lightspeedSaleId": "70001", "source": "quotemachine", "ref": "QM-12345", "amount": "1649.45" }
 ```
-`dealId` works in place of `lightspeedSaleId`. `source` is one of quotemachine, ach, check, finance;
+`dealId` or `quotemachineInvoice` (e.g. "INV-1234", matched to the deal's QuoteMachine invoice) works
+in place of `lightspeedSaleId`. A QuoteMachine Zap also sends `status` (only "paid" is recorded; a
+declined charge is kept and skipped), plus `customer` and `method` for the home list. `source` is one of quotemachine, ach, check, finance;
 anything else is recorded as zapier. QuoteMachine, ACH, check and zapier payments arrive as
 **pending** and count only once Alexis or Keelie (or an owner) confirms them in MyGCOFLA; a payment
 rung in Lightspeed counts on its own.
@@ -27,4 +29,14 @@ recorded as a payment and Alexis or Keelie (or an owner) confirms them.
 { "lightspeedSaleId": "70001", "lender": "Sheffield", "ref": "SHF-889" }
 ```
 
-A post that matches no deal answers 202 and is kept, so it can be replayed once the sale is marked sold.
+A post that matches no deal answers 202 and is kept. It shows on the home list as "QuoteMachine
+payment waiting on a sale" (for Alexis and Keelie), and the 15-minute sync applies it once the sale is
+in MyGCOFLA.
+
+## Planned Zap: QuoteMachine payment received (Dec 8, paused)
+Trigger: QuoteMachine "Invoice Payment Transaction Updated" on the **Golf Cars of Louisiana** QuoteMachine
+account (not the Southern Bicycle Co. account). Action: POST to `/api/zapier/payment` with
+`quotemachineInvoice` = invoice identifier, `ref` = last payment transaction id, `amount` = its
+amount, `status` = its status, `source` = "quotemachine", `customer`, `method`. Before it goes live:
+the GCofLA QuoteMachine sign-in in Zapier, `ZAPIER_HOOK_SECRET_SHA256` on Vercel, and a way past the
+Vercel deployment protection for Zapier's posts.

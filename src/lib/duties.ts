@@ -20,6 +20,7 @@ export const DUTY_FOR_KIND: Record<string, Duty> = {
   commission_ready: "approves_commission",
   warranty_open: "warranty_registrations",
   payment_unconfirmed: "confirms_payments",
+  payment_unmatched: "confirms_payments",
 };
 
 export async function holdersByDuty(db: Db): Promise<Record<string, string[]>> {

@@ -4,6 +4,7 @@ import { getDb } from "@/db/client";
 import { adapters } from "@/adapters";
 import { deals } from "@/db/schema";
 import { refreshDeal } from "@/lib/close/markSold";
+import { replayWaitingPosts } from "@/lib/zapierHooks";
 
 // Every 15 minutes (vercel.json): read each recent deal's sale from Lightspeed again, so payments
 // taken there move the close forward (delist, commission, payoff) without anyone pressing a button.
@@ -18,5 +19,7 @@ export async function GET(req: Request) {
     try { await refreshDeal(db, adapters(), d.id); results.push({ dealId: d.id, ok: true }); }
     catch (e) { results.push({ dealId: d.id, ok: false, error: e instanceof Error ? e.message : String(e) }); }
   }
-  return NextResponse.json({ ok: true, checked: results.length, failed: results.filter((r) => !r.ok) });
+  // Zap posts (QuoteMachine payments) that arrived before their sale was in MyGCOFLA get another try.
+  const replay = await replayWaitingPosts(db, adapters());
+  return NextResponse.json({ ok: true, checked: results.length, failed: results.filter((r) => !r.ok), replay });
 }
