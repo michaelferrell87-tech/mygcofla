@@ -4,14 +4,14 @@ import { getDb } from "@/db/client";
 import { currentActor, seesMoney, seesCommission } from "@/lib/auth";
 import { unitView } from "@/lib/unitView";
 import { publishBlockers } from "@/lib/listing";
-import { UNIT_STATE_LABEL } from "@/lib/status";
+import { UNIT_STATE_LABEL, type StepView } from "@/lib/status";
 import { dollars } from "@/lib/util";
 import { markSoldAction, refreshAction, publishAction, setPriceAction, paymentAction, warrantyDoneAction, payoffAction, settleAction, extendedWarrantyAction, noticeAction, floorplanAction, confirmPaymentAction } from "../../actions";
 import { canConfirmPayments } from "@/lib/payments";
 import { LENDERS, DEFAULT_LENDER } from "@/lib/floorplan";
 import { noticeText } from "@/lib/extendedWarranty";
 
-const TONE = { done: "tone-green", waiting: "tone-amber", todo: "tone-amber", problem: "tone-red" } as const;
+const TONE: Record<StepView["state"], string> = { done: "tone-green", waiting: "tone-amber", todo: "tone-amber", problem: "tone-red", manual: "muted" };
 const OFFICE = ["owner", "manager", "office"];
 
 export default async function UnitPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ msg?: string }> }) {
@@ -26,7 +26,7 @@ export default async function UnitPage({ params, searchParams }: { params: Promi
   const money = seesMoney(actor);
   const office = OFFICE.includes(actor.role);
   const blockers = publishBlockers(u);
-  const uncertain = v.outside.filter((j) => j.state === "uncertain" || j.state === "failed");
+  const uncertain = v.handChecks;
 
   return (
     <>
@@ -173,7 +173,8 @@ export default async function UnitPage({ params, searchParams }: { params: Promi
         <div className="card noprint">
           <h2>Website</h2>
           <p>{!listing ? "Not listed." : listing.state === "live" ? `Live${listing.outsideId ? ` (${listing.website} ${listing.outsideId})` : ""}.` : listing.state === "delisted" ? "Taken down." : listing.state === "error" ? `Problem: ${listing.lastError}` : "Draft."}</p>
-          {u.state !== "sold" && (blockers.length ? <p className="muted">Before it can go up: {blockers.join(", ")}.</p>
+          {!v.site.publish ? <p className="muted">The website isn't connected yet. List and take down carts on the GCR site by hand.</p>
+            : u.state !== "sold" && (blockers.length ? <p className="muted">Before it can go up: {blockers.join(", ")}.</p>
             : <form action={publishAction}><input type="hidden" name="unitId" value={u.id} /><button>{listing?.state === "live" ? "Update listing" : "Put on website"}</button></form>)}
           <form action={setPriceAction}>
             <input type="hidden" name="unitId" value={u.id} /><input type="hidden" name="version" value={u.version} />
