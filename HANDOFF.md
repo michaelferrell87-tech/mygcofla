@@ -15,7 +15,8 @@ Run `npm install`, `npx tsc --noEmit`, `npx vitest run` and `npx next build` to 
 starting point is green (40 tests should pass).
 
 Then propose the next plan: confirm or change the order under "Where we're going", say what you'd
-build next and why, list what you need from me, and wait for my yes before editing code.
+build next and why, say which items under "Suggestions" you'd take, list what you need from
+me, and wait for my yes before editing code.
 Rules that stay in force: Lightspeed keeps money and stock and phase 1 never writes back to it;
 no secrets or real env values in the repo; nothing sends mail or messages to a customer without a
 person approving it; no deploys, env changes or merges unless I ask.
@@ -157,3 +158,146 @@ The home page lists everything waiting on someone, with who it waits on.
 4. Register the Entra app (docs/ENTRA.md) with redirect `<APP_URL>/api/auth/callback`.
 5. Connect Lightspeed (read only), check four shops in one account and serialized carts.
 6. First real close on one cart with Alexis watching, then roll out store by store.
+
+## Related repos
+
+Every repo Claude can see under Michael's GitHub, read on Dec 8, 2026. All are private. The links
+work only for people with access. `mygcofla` itself doesn't exist yet (see "Where we are"). This
+session sees only repos attached to it, so any other repo under the account isn't listed here.
+
+| Repo | What it is | How it relates to MyGCOFLA |
+|---|---|---|
+| [ssp-crm](https://github.com/michaelferrell87-tech/ssp-crm) (MySSP) | Southern Specialty Products' customer intake and order system. Next.js on Vercel, Neon Postgres, Vercel Blob, Lightspeed R-Series over its API, a Chrome extension for steps with no API. Live at myssp.vercel.app (Vercel project `ssp`). Most active repo (pushed Dec 8). | The template. MyGCOFLA copies its rule and flow structure: computed status, a fixed run of checks before a state change, read-back after writes, exception lists, roles where the shop never sees money, PIN sign-in, the hashed-secret Zapier and QuoteMachine hook. Its Lightspeed limits apply here too (quote rewritten whole, no API for Add Received To Inventory, slow down above 80% of the rate limit). |
+| [Work-Hub](https://github.com/michaelferrell87-tech/Work-Hub) | "GCOFLA Automations and AI interface named Amigo". A queue snapshot for three workflows: Commission, Motorcode and Quotes. Staff capture a request from any device and an authorized desktop worker resolves it. Has a worker contract (claim, checkpoint, external action, recovery). Branches include `codex/techassist-handoff-review`, which Vercel builds Amigo Desk from. | Source of MyGCOFLA's journal pattern: claim, call, keep the result, never retry an uncertain outside step blindly. Its Commission and Motorcode flows are what phase 1 replaces. |
+| [WORK-DESK-CRM](https://github.com/michaelferrell87-tech/WORK-DESK-CRM) (Amigo Desk) | GCOFLA's shop site at techassist-amigo.vercel.app: home, a pilot CRM (one customer), TechAssist (diagnose with manual citations, cases, parts, prices and quotes, manual and bulletin library), the finance calculator with Sheffield programs, Club Car price sheets. Same code also lives on a Work-Hub branch. | The Tech Assist content moves into MyGCOFLA as the Service module (phase 3): serial decoder, manual registry with page citations, bulletins by serial range, warranty send. Its Lightspeed client was the starting point for SSP's. Its pilot CRM feeds the phase 2 customer module. Manuals and PDFs go to Blob, not git. |
+| [GCLA-Work-Hub](https://github.com/joelferrell/GCLA-Work-Hub) (Joel's fork) | Joel Ferrell's fork of Work-Hub, last pushed Dec 4. Its README matches Work-Hub's. | Same as Work-Hub. Whether it has changes of its own wasn't checked. |
+| [crmgcofla](https://github.com/michaelferrell87-tech/crmgcofla) | Empty: one README with the name only (pushed Nov 4). | An early placeholder for a GCOFLA CRM. MyGCOFLA's customer module (phase 2) covers it. |
+| [inventory-intake-workflow](https://github.com/michaelferrell87-tech/inventory-intake-workflow) | A reusable procedure and blank per-car checkpoint for assistants: read the vehicle invoice, match existing inventory, reconcile cost, update Lightspeed and Teams, coordinate the website. Files: WORKFLOW.md, TEAMS-AUTOMATION.md, AGENTS.md, CLAUDE.md, a checkpoint template. | MyGCOFLA's intake rules come from it: $200 prep per car unless a verified model override applies, no duplicate serials, costs, rows or listings, exact identifiers kept, sold history checked, nothing published until priced and verified. |
+| [flask-python-boilerplate](https://github.com/michaelferrell87-tech/flask-python-boilerplate) | Vercel's stock Flask example, deployed on Vercel. | Not related. Listed only because it's visible. |
+
+## Accounts and services
+
+Names only. No passwords, keys, tokens or account numbers belong in this file or the repo; secrets
+live in Vercel's environment settings and in each provider's own dashboard. "Unknown" means nobody
+has said yet.
+
+| Account or service | What MyGCOFLA uses it for | Owner or contact | Status |
+|---|---|---|---|
+| GitHub, `michaelferrell87-tech` | Code; the `mygcofla` repo | Michael. Joel (GitHub `joelferrell`) has a fork of Work-Hub and admin on ssp-crm. | Repo not created yet |
+| Claude GitHub app | Lets Claude Code push and open pull requests | Michael | Add `mygcofla` to it if the app is set to selected repos |
+| Vercel | Hosting, previews, cron; later Blob, Queues and AI Gateway | Michael; which team to use is unverified | Project `mygcofla` not created yet. Existing projects include `ssp` and the Amigo Desk site. |
+| Neon | Postgres for the app (a branch per preview suggested) | Michael | Database not created yet |
+| Microsoft 365 / Entra ID (gcofla.com) | Staff sign-in, once per device | Tenant admin: unknown | App registration needed (docs/ENTRA.md) |
+| Microsoft Graph, SharePoint and Teams | Sold Inventory WITH DEQ and the commission workbook while they're still used; manuals; rental calendar | Michael's SharePoint work folder; workbook owners unknown | Stub; rows wait in the app |
+| Lightspeed Retail (R-Series) | System of record for money, stock and sales. Read only in phase 1. | Michael (has the API client) | Real client written; needs credentials set in Vercel |
+| QuoteMachine | Invoices and payments for term customers; its payments wait for confirmation | Unknown | Read later through a hook or the extension |
+| Zapier | Glue between apps that have no API worth building against; each Zap reports to the journal | Company account. Owner unknown; not Alexis. | Not connected. Michael said don't connect or sign in yet. |
+| GCR | Company website and its vehicle listings API (about $50 a month) for publish, update and delist | Caleb owes the API docs. John may drop GCR. | Fake adapter until the docs arrive |
+| Motorcode 2.0 | QR owner records, being replaced by MyGCOFLA's owner record | Vendor | No contract going forward. A one-time export of owners and carts would help. |
+| Floor plan: DLL, VGM, Kawasaki | Financed stock, curtailments, payoffs per cart | Unknown | Statements uploaded by hand for now |
+| Club Car Links | Bulletins, warranty, registrations (2,000+ documents) | Dealer login | No API; the clerk gets a ready-to-paste prompt |
+| MadJax Dealer Portal | Warranty registration | Unknown | No API known; same prompt |
+| Eco Battery | Lithium pack registration within 60 days | Unknown | Deadline flagged on the warranty step |
+| SCS Auto Express, Axiom | Warranty and service administration; Axiom gives prior authorization before a repair | Service writers | Phase 3 |
+| Sheffield Financial | Finance programs (finance calculator on Amigo Desk) | Unknown | Phase 2 quotes |
+| Intuit QuickBooks | Books, payroll, clock-in. Stays as is. | Unknown | Commission totals exported for payroll later |
+| Work mail (CTI-hosted IMAP, michael@gcofla.com; the salesbc mailbox) | Vendor invoices, floor plan statements, warranty mail | Michael; Mailopoly is the mail client | Later phase. Phase 1 reads no mail. |
+| HubSpot (Golf Cars of Louisiana) | Prospecting leads, past rental customers, open quotes | Michael | Connected Dec 2026; overlaps the phase 2 customer module |
+| Google Drive, "Assistant Hub" | Shared context and handoffs for AI sessions (see CLAUDE.md) | Michael | In use |
+| Claude (claude.ai, Claude Code) and ChatGPT Pro (Codex, "AMIGO") | Building the app | Michael | In use |
+
+## Suggestions (Claude's, not decisions)
+
+Each line is a recommendation for Michael to accept or drop. None of these is decided.
+
+- **Secrets only in Vercel and Neon.** Keep env values in Vercel's settings (marked Sensitive) and
+  the Neon dashboard, never in the repo, chat or docs. `.env.example` lists names only.
+- **Keep CLAUDE.md current.** It already exists with the code rules; add each new rule there as
+  it's decided, so every Claude Code session starts from the same rules.
+- **Preview deploys per pull request, each with its own Neon branch,** so a preview can never touch
+  live data (MySSP's previews could until Dec 5).
+- **Tests in CI.** Add a GitHub Actions workflow that runs the type check, the 40 tests, the build
+  and the size check on every pull request, and protect `main` so nothing merges red. There's no
+  CI file yet.
+- **Demo data stays.** PGlite in memory with seeded demo carts for local work and tests; Neon in
+  production. `db:seed` already refuses production.
+- **Roles as built.** Salesperson, manager, office (Alexis and Keelie confirm payments; Alexis
+  approves commission), shop (Jordon for warranty), owner. Commission pages stay limited to Michael
+  and the people he names.
+- **Audit log on every approval.** The `audit_event` table exists. Make sure every approval
+  (commission plans, weekly commission, payment confirmation, customer notices) writes who, what,
+  when, old and new value.
+- **Website adapter stays vendor-swappable** in case GCR is dropped. A new site plugs in behind the
+  same publish, update and delist calls.
+- **Claude Code automation.** Hooks: one that blocks edits to `.env*` files, one that runs the type
+  check and tests before a session stops. Headless runs (`claude -p`) from GitHub Actions for review
+  on pull requests or a nightly check. Each still needs a person to merge or deploy.
+- **Phase 0 before go-live.** Count how many serials match across Lightspeed, the DEQ workbook and
+  Motorcode at all four stores. Phase 1 trusts the serial, so mismatches get settled first.
+- **Get a Motorcode export** of owners and carts while the account still works, so owner records
+  don't start empty.
+- **Lightspeed rate limits.** Copy by changed date, pause above 80% of the limit, refresh the token
+  one request at a time (all from SSP).
+- **Backups.** Turn on Neon's point-in-time restore before real data goes in.
+- **One store first.** First real close on one cart with Alexis watching, then roll out store by
+  store, with the old workbooks still written so nobody types anything twice.
+- **Manuals and PDFs in Vercel Blob, never in git.** The Amigo Desk checkout passed 1 GB.
+- **Dependency updates.** Turn on Dependabot for security fixes.
+
+## Background and history
+
+Work context only, gathered from the original plan doc (the "Golf Cars of Louisiana ERP plan (with
+Tech Assist)" Claude Doc), Michael's earlier project notes and tonight's call.
+
+**The company.** Golf Cars of Louisiana sells, services and rents golf carts and LSVs (Club Car,
+HuntVe, Kawasaki and others) from four stores: Westlake (also the build hub), Bossier, Baton Rouge
+and New Orleans. Michael Ferrell is CTO, based in Bossier with statewide work. John owns the
+company and may drop GCR. Site managers: Eddie (Baton Rouge), Corey, Jacob and Kaitlyn. Site
+managers also sell, so they see sales data. Alexis Sanders confirms payments and approves
+commission; Keelie also confirms payments; Jordon Chargois handles warranty. Joel Ferrell has
+admin on ssp-crm and keeps a fork of Work-Hub.
+
+**Why this exists.** A cart's life crosses at least seven systems today (Lightspeed, QuoteMachine,
+the DEQ and commission workbooks, Motorcode, the floor plan statements, Club Car Links, Amigo
+Desk), and people, mostly Michael, carry every hand-off. The plan doc found:
+- **Sold-car close:** the DEQ row, the commission line and the Motorcode transfer are three
+  separate hand jobs, and each was missed at least once in November.
+- **Quotes:** only at Michael's desk, because Lightspeed quoting needs its fixed PIN.
+- **Intake:** invoices reconciled by hand across Lightspeed, Teams sheets and the website; carts
+  sit unpriced.
+- **Rentals:** the dispatch calendar and the tracker disagree.
+- **Warranty:** claim tags, returns and denials tracked in mail.
+
+**Earlier efforts and how each ties in:**
+- **Commission and inventory automation** (Sold Inventory WITH DEQ, the commission workbook on
+  SharePoint). DEQ tracks what sold and when, LSV tires, which floor plan to pay off, salesperson
+  and GP, and Michael is open to rethinking it. His standing rule: every car reported sold gets its
+  DEQ row and its owner transfer. Mark sold now does both in one press. Commission submissions are
+  due Wednesday 1 PM, time corrections Thursday 9 AM. Commission stays private, and warranty stays
+  separate from commission.
+- **Work-Hub, Amigo and "Jarvis".** The vision: one linked, company-wide system that works on any
+  phone (Android too), with buttons instead of checklists, a QR on every cart, and every repetitive
+  dealer task automated (collections, AR, truck maintenance). An earlier direction was to replace
+  Lightspeed and QuoteMachine outright. That changed on Dec 8: MyGCOFLA sits on top of Lightspeed.
+  Intuit stays for books and payroll.
+- **TechAssist and Amigo Service Desk.** Club Car manuals and parts manuals, a serial decoder for
+  every Club Car line, cases, training videos, bulletins from Club Car Links, a planned Chrome
+  extension to stay signed in to Links, the idea of a Bluetooth app for the CCDT diagnostic dongle,
+  and Black and Gold training content. All of it lands in the phase 3 Service module.
+- **Inventory intake workflow.** The intake rules in the repo above.
+- **Rental administration portal.** Bookings confirmed only after a signed contract and insurance
+  approval; per-cart QR with Send out, Receive back and Needs service; one confirmation per
+  delivery-log photo rather than many. Phase 4.
+- **Warranty and service admin.** Manufacturer references, SCS Auto Express, Axiom prior
+  authorization. Phase 3.
+- **Westlake build hub.** Build sheets, cosmetic specs, QC status, named owners. Becomes the prep,
+  PDI and accessory stages per store, where only the assignee ticks a stage.
+- **Remote quoting.** Lightspeed's fixed PIN ties quoting to a desk. Phase 2 makes quotes on a
+  phone through the server connection under the salesperson's employee number, the way MySSP does.
+- **MySSP.** The working proof of the stack and the rule structure.
+
+**How tonight went (Dec 7 to 8).** Michael asked for an ERP in SSP's style with Tech Assist built
+in, decided it sits on top of Lightspeed, named it MyGCOFLA and picked the sold-car close as phase
+1. The app was built and tested the same night, then reshaped by his answers (listed under
+"Decisions Michael made on Dec 8"). The repo is the one step left before it goes to GitHub and
+Vercel.
