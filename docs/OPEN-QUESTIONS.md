@@ -4,7 +4,7 @@ Each one is a seam in the code, so an answer changes one file, not the close.
 
 | Question | Waiting on | What the code does meanwhile | Where it plugs in |
 |---|---|---|---|
-| GCR vehicle listings API: docs, and the $50/month access | Caleb, via Michael or Joel | Listing and delist run against a fake website; `WEBSITE_ADAPTER=gcr` throws "not connected" and the step shows as waiting, never as done. John may drop GCR, so the website is a swappable adapter | `src/adapters/website/gcr.ts` |
+| GCR vehicle listings API: docs, and the $50/month access | Caleb, via Michael or Joel | Production (and `WEBSITE_ADAPTER=gcr`) uses the GCR adapter, which throws "not connected", so the step shows as waiting, never as done; previews use a fake website. John may drop GCR, so the website is a swappable adapter | `src/adapters/website/gcr.ts` |
 | Warranty form per make; how HuntVe, Kawasaki and the battery makers register | Michael | A generic filled-in form prints; Club Car and MadJax prompt their portals; others show "how isn't on file"; Eco Battery gets a 60-day deadline. Jordon gets the registrations | `src/lib/warranty.ts` |
 | Can Lightspeed sale lines carry extended warranties (so they come in by themselves) | Michael (phase 0 check) | The office adds each policy on the cart page | `src/lib/extendedWarranty.ts` |
 | Each salesperson's and manager's commission plan, and Michael's over-$3,000 GP rate | Each of them, at first sign-in; Alexis approves | Lines with no approved plan show "can't be worked out yet" instead of guessing | `/commission/mine`, `src/lib/commissionPlan.ts` |

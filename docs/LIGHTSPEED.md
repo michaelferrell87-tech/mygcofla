@@ -6,19 +6,28 @@ to Lightspeed.
 
 ## One-time setup
 
-1. **API client.** In Lightspeed's developer portal, register a client named MyGCOFLA with the
-   redirect URI `https://mygcofla.vercel.app/api/lightspeed/callback` (or `<APP_URL>/api/lightspeed/callback`).
-   Use a client of its own rather than Amigo Desk's: a client has one redirect URI, and a second
-   app connecting with the same client could end the other's sign-in.
+1. **API client.** Register a client at https://cloud.lightspeedapp.com/oauth/register.php:
+   Integration Name `MyGCOFLA`, Website `https://mygcofla.vercel.app`, Redirect URI
+   `https://mygcofla.vercel.app/api/lightspeed/callback` (or `<APP_URL>/api/lightspeed/callback`),
+   a contact name and email (phone is optional), then tick the Terms of Service and press Register
+   API Client. The next page shows the client ID and the client secret; the secret is shown once.
+   Lightspeed allows one API client per integration. Use a client of its own rather than Amigo
+   Desk's: a client has one redirect URI, and a second app connecting with the same client could
+   end the other's sign-in.
 2. **Vercel, Production only:** `LIGHTSPEED_CLIENT_ID`, `LIGHTSPEED_CLIENT_SECRET` (Sensitive), and
    `TOKEN_KEY` (32+ random characters, Sensitive; never change it once set). Optional:
    `LIGHTSPEED_ACCOUNT_ID` to refuse any other account, `LIGHTSPEED_SCOPE` to change the scopes.
-   Previews get none of these, so they keep the fake Lightspeed and demo data.
+   Previews get none of these, so they keep the fake Lightspeed and demo data. Production never
+   uses the fake: until an owner connects, the home page and `/api/health` say which piece is
+   missing ("client not set", "token key not set" or "not connected"), and a close stops at its
+   Lightspeed check instead of finding a demo sale.
 3. **Connect.** An owner opens the Lightspeed screen (`/lightspeed`), presses Connect Lightspeed,
    signs in to the Golf Cars account and approves.
 4. **Read the lists.** Press "Read shops and employees from Lightspeed". The four stores are
    matched to shops by name; staff already in MyGCOFLA are linked to their employee by email; the
-   rest are listed for an owner to add with a role.
+   rest are listed for an owner to add with a role. A store whose name matches no shop, or more
+   than one, is left without a shop and the screen says so. Until a store has its shop, Mark sold
+   can't check that a sale was rung up at that store, so link all four before the first real close.
 
 ## Scopes
 
@@ -26,6 +35,15 @@ Default, read only: `employee:register_read` (sales), `employee:inventory_read` 
 `employee:customers_read` (customers). If Lightspeed refuses the shop or employee list (403), the
 screen says so; `employee:admin_shops` and `employee:admin_employees` would cover them, but those
 scopes also allow edits, so adding them is Michael's call. MyGCOFLA has no code that writes either way.
+
+Michael decided on Dec 8: if the employee list is refused, add `employee:admin_employees` only. Set
+`LIGHTSPEED_SCOPE` in Vercel to `employee:register_read employee:inventory_read employee:customers_read
+employee:admin_employees`, redeploy, and press Connect again so Lightspeed asks for the new scope.
+Not approved: `employee:admin_shops`, `employee:admin_purchases`, `employee:all`.
+
+At the first connect, also check that reading one real sale works under these scopes: the sale read
+asks for its lines, items, customer and each payment's type. If Lightspeed refuses it, Mark sold
+can't read sales, and which extra scope to allow is Michael's call.
 
 ## How the sign-in is kept
 

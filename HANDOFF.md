@@ -106,9 +106,9 @@ The home page lists everything waiting on someone, with who it waits on.
 
 | Adapter | State |
 |---|---|
-| Lightspeed R-Series | Real client written (reads sales by serial, maps shops to stores); fake used until credentials are set. Read only. |
-| Website (GCR) | Fake. `WEBSITE_ADAPTER=gcr` throws "not connected" until Caleb's docs. |
-| DEQ workbook (Microsoft Graph) | Stub; rows wait in the app. |
+| Lightspeed R-Series | Real client written (reads sales by serial, maps shops to stores). Read only. Production always uses it and says "not connected" until an owner connects; previews and laptops use the fake until credentials are set. |
+| Website (GCR) | Stub that says "not connected" until Caleb's docs. Production always uses it, so a listing or delist waits instead of looking done; previews use a fake unless `WEBSITE_ADAPTER=gcr`. |
+| DEQ workbook (Microsoft Graph) | Stub; production always uses it, so rows wait in the app as "not connected". Previews use a fake. |
 | Zapier hooks `payment`, `finance-approved` | Built; shut until `ZAPIER_HOOK_SECRET_SHA256` is set. |
 | Microsoft (Entra) sign-in | Built and tested with a local key set; needs the app registration (docs/ENTRA.md). |
 

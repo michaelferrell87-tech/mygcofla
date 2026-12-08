@@ -5,8 +5,9 @@
 // PHASE 0 SEAM: the resource names below follow Lightspeed's R-Series API (Sale, SaleLine,
 // Serialized, Item) and must be confirmed against GCOFLA's account before Mark sold uses them:
 // that the four stores are four shops in one account, and that carts are serialized items.
-// Until LIGHTSPEED_CLIENT_ID and _SECRET are set, the app uses the fake reader. The sign-in itself
-// is made on the Lightspeed screen (docs/LIGHTSPEED.md) and kept in the database (./tokens.ts).
+// Production always uses this reader; laptops and previews use the fake one until LIGHTSPEED_CLIENT_ID
+// and _SECRET are set. The sign-in itself is made on the Lightspeed screen (docs/LIGHTSPEED.md) and
+// kept in the database (./tokens.ts).
 
 import type { LightspeedReader, LsSale, LsSaleLine } from "./types";
 import { RefusedError } from "../errors";

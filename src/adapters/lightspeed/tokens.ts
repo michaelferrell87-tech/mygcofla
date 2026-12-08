@@ -24,13 +24,16 @@ type Conn = { accountId: string; refreshToken: string; accessToken: string | nul
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const usable = (c: Conn) => Boolean(c.accessToken && c.expiresAt && c.expiresAt.getTime() - Date.now() > 60_000);
 
-// One POST to Lightspeed's token endpoint with the app's client id and secret.
+// One POST to Lightspeed's token endpoint with the app's client id and secret. Without both, nothing
+// is sent and the step says "not connected": Lightspeed would only refuse blank keys.
 export const tokenRequest: TokenRequest = async (body) => {
+  const id = process.env.LIGHTSPEED_CLIENT_ID, secret = process.env.LIGHTSPEED_CLIENT_SECRET;
+  if (!id || !secret) throw new NotConnectedError("lightspeed", "The Lightspeed API client isn't set in Vercel (LIGHTSPEED_CLIENT_ID and LIGHTSPEED_CLIENT_SECRET), so MyGCOFLA can't sign in to Lightspeed. Nothing was sent.");
   const r = await fetch(TOKEN_URL, {
     method: "POST",
     redirect: "error",
     headers: { "Content-Type": "application/json", Accept: "application/json" },   // as MySSP sends it
-    body: JSON.stringify({ client_id: process.env.LIGHTSPEED_CLIENT_ID ?? "", client_secret: process.env.LIGHTSPEED_CLIENT_SECRET ?? "", ...body }),
+    body: JSON.stringify({ client_id: id, client_secret: secret, ...body }),
     signal: AbortSignal.timeout(20_000),
   });
   if (!r.ok) throw new RefusedError("lightspeed", `Lightspeed refused the sign-in (${r.status}).`, r.status);
@@ -68,6 +71,7 @@ export class DbTokens {
     let data: TokenResponse;
     try { data = await this.request({ grant_type: "refresh_token", refresh_token: conn.refreshToken }); }
     catch (e) {
+      if (e instanceof NotConnectedError) throw e;   // no API client keys: nothing was sent, and waiting won't help
       for (const ms of [0, 1000, 2500]) {
         if (ms) await sleep(ms);
         const fresh = await this.connection();

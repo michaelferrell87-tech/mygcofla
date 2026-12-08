@@ -1,5 +1,7 @@
-// Which outside systems the app talks to. Real ones once their keys are set; fakes otherwise, so a
-// laptop or a preview works with nothing connected. Tests swap in their own with setAdapters().
+// Which outside systems the app talks to. Production always uses the real ones, never a fake: one
+// that isn't set up yet says "not connected", so its step stays open instead of looking done.
+// Laptops and previews use the real ones once their keys are set and fakes otherwise, so they work
+// with nothing connected. Tests swap in their own with setAdapters().
 
 import type { LightspeedReader } from "./lightspeed/types";
 import type { WebsiteAdapter } from "./website/types";
@@ -20,9 +22,10 @@ const g = globalThis as unknown as { __mygcoflaAdapters?: Adapters | null };
 
 export function adapters(): Adapters {
   if (g.__mygcoflaAdapters) return g.__mygcoflaAdapters;
-  const lightspeed = LightspeedClient.configured() ? new LightspeedClient(new DbTokens(getDb)) : demoLightspeed(new FakeLightspeed());
-  const site = process.env.WEBSITE_ADAPTER === "gcr" ? new GcrWebsite() : new FakeWebsite();
-  const deqWorkbook = process.env.GRAPH_DEQ_WORKBOOK_ID ? new GraphDeqWorkbook() : new FakeDeqWorkbook();
+  const prod = process.env.VERCEL_ENV === "production";   // the same test as the database and sign-in
+  const lightspeed = (prod || LightspeedClient.configured()) ? new LightspeedClient(new DbTokens(getDb)) : demoLightspeed(new FakeLightspeed());
+  const site = (prod || process.env.WEBSITE_ADAPTER === "gcr") ? new GcrWebsite() : new FakeWebsite();
+  const deqWorkbook = (prod || process.env.GRAPH_DEQ_WORKBOOK_ID) ? new GraphDeqWorkbook() : new FakeDeqWorkbook();
   g.__mygcoflaAdapters = { lightspeed, website: site, deqWorkbook };
   return g.__mygcoflaAdapters;
 }
