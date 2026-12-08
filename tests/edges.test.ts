@@ -49,3 +49,23 @@ describe("Small rules", () => {
     expect(payWednesday("2026-12-09")).toBe("2026-12-09");
   });
 });
+
+describe("Floor plan entry", () => {
+  it("takes DLL, VGM or Kawasaki and nothing else", async () => {
+    const { addFloorplanLine, LENDERS } = await import("@/lib/floorplan");
+    const { db } = await world();
+    expect([...LENDERS]).toEqual(["DLL", "VGM", "Kawasaki"]);
+    expect((await addFloorplanLine(db, { unitId: "unit_demo3", lender: "Kawasaki", floorDate: "2026-12-01", financedCents: 1010000, by: "p_owner" })).ok).toBe(true);
+    expect((await addFloorplanLine(db, { unitId: "unit_demo3", lender: "DLL via VGM", floorDate: "2026-12-01", financedCents: 1, by: "p_owner" })).ok).toBe(false);
+  });
+});
+
+describe("Staff list", () => {
+  it("gives Alexis payments and commission approval, Jordon warranty, and keeps emails lower case", async () => {
+    const { STAFF } = await import("../config/staff");
+    const alexis = STAFF.find((s) => s.email === "alexis@gcofla.com");
+    expect(alexis?.duties).toEqual(["confirms_payments", "approves_commission"]);
+    expect(STAFF.find((s) => s.name.startsWith("Jordon"))?.duties).toEqual(["warranty_registrations"]);
+    for (const s of STAFF) if (s.email) expect(s.email).toBe(s.email.toLowerCase());
+  });
+});

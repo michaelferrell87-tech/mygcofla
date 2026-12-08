@@ -10,7 +10,6 @@ import type { Db } from "@/db/client";
 import { intakes, units, type IntakeLine } from "@/db/schema";
 import type { Adapters } from "@/adapters";
 import { rulesFor } from "./rules";
-import { ensureQr } from "./owner";
 import { newId, serialKey, toCents } from "./util";
 
 export type IntakeProblem = { row: number; serial: string; message: string };
@@ -50,7 +49,7 @@ export async function receiveIntake(db: Db, a: Adapters, input: { storeId: strin
     : [];
   const dupes = new Set(existing.map((e) => serialKey(e.serial)));
   const problems: IntakeProblem[] = [];
-  const created: { unitId: string; serial: string; qr: string; lightspeedItemId: string | null }[] = [];
+  const created: { unitId: string; serial: string; lightspeedItemId: string | null }[] = [];
 
   const [dupInvoice] = await db.select().from(intakes).where(eq(intakes.invoiceNumber, input.invoiceNumber));
   if (dupInvoice && dupInvoice.vendor === input.vendor) return { intakeId: dupInvoice.id, created, problems: [{ row: 0, serial: "", message: `Invoice ${input.invoiceNumber} from ${input.vendor} was already received.` }] };
@@ -69,8 +68,7 @@ export async function receiveIntake(db: Db, a: Adapters, input: { storeId: strin
       seats: l.seats ?? null, power: l.power ?? null, color: l.color ?? null, isLsv, costCents: l.costCents,
       prepCents: rules.prepCents, lightspeedItemId: item?.itemId ?? null, intakeId,
     });
-    const qr = await ensureQr(db, unitId);
-    created.push({ unitId, serial: l.serial, qr, lightspeedItemId: item?.itemId ?? null });
+    created.push({ unitId, serial: l.serial, lightspeedItemId: item?.itemId ?? null });
     if (!item) problems.push({ row: i + 1, serial: l.serial, message: "Not found in Lightspeed yet. Receive it there, or check the serial." });
   }
   return { intakeId, created, problems };

@@ -10,7 +10,7 @@ import { makerWarranty } from "@/lib/warranty";
 export default async function WarrantyForm({ params }: { params: Promise<{ id: string; make: string }> }) {
   const { id, make } = await params;
   const db = await getDb();
-  if (!(await currentActor(db))) return <p>Sign in first.</p>;
+  if (!(await currentActor(db))) return <p><a href="/signin">Sign in</a> first.</p>;
   const v = await unitView(db, id);
   const w = v?.warranty.find((x) => x.make === decodeURIComponent(make));
   if (!v || !w) notFound();

@@ -15,5 +15,5 @@ export async function world() {
   return { db, a: { lightspeed, website, deqWorkbook }, lightspeed, website, deqWorkbook };
 }
 
-export const owner: Actor = { id: "p_owner", name: "Demo Owner", role: "owner", lightspeedEmployeeId: "1", canSeeCommission: true, storeId: "bossier" };
-export const shop: Actor = { id: "p_shop", name: "Demo Lot Tech", role: "shop", lightspeedEmployeeId: null, canSeeCommission: false, storeId: "bossier" };
+export const owner: Actor = { id: "p_owner", name: "Demo Owner", role: "owner", lightspeedEmployeeId: "1", canSeeCommission: true, storeId: "bossier", duties: [] };
+export const shop: Actor = { id: "p_shop", name: "Demo Lot Tech", role: "shop", lightspeedEmployeeId: null, canSeeCommission: false, storeId: "bossier", duties: [] };

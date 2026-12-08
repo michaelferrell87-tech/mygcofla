@@ -6,7 +6,10 @@ import { unitView } from "@/lib/unitView";
 import { publishBlockers } from "@/lib/listing";
 import { UNIT_STATE_LABEL } from "@/lib/status";
 import { dollars } from "@/lib/util";
-import { markSoldAction, refreshAction, publishAction, setPriceAction, paymentAction, warrantyDoneAction, payoffAction, settleAction } from "../../actions";
+import { markSoldAction, refreshAction, publishAction, setPriceAction, paymentAction, warrantyDoneAction, payoffAction, settleAction, extendedWarrantyAction, noticeAction, floorplanAction, confirmPaymentAction } from "../../actions";
+import { canConfirmPayments } from "@/lib/payments";
+import { LENDERS, DEFAULT_LENDER } from "@/lib/floorplan";
+import { noticeText } from "@/lib/extendedWarranty";
 
 const TONE = { done: "tone-green", waiting: "tone-amber", todo: "tone-amber", problem: "tone-red" } as const;
 const OFFICE = ["owner", "manager", "office"];
@@ -16,7 +19,7 @@ export default async function UnitPage({ params, searchParams }: { params: Promi
   const { msg } = await searchParams;
   const db = await getDb();
   const actor = await currentActor(db);
-  if (!actor) return <p>Sign in first.</p>;
+  if (!actor) return <p><a href="/signin">Sign in</a> first.</p>;
   const v = await unitView(db, id);
   if (!v) notFound();
   const { unit: u, deal, pay, floor, floorNow, listing } = v;
@@ -39,7 +42,7 @@ export default async function UnitPage({ params, searchParams }: { params: Promi
           {money && <p><b>Cost:</b> {dollars(u.costCents)} plus prep {dollars(u.prepCents)}</p>}
           {money && <p><b>Price:</b> {u.priceCents == null ? "Not priced" : dollars(u.priceCents)}</p>}
           <p className="noprint">
-            <Link href={`/units/${u.id}/sticker`}>Print QR sticker</Link>
+            <Link href={`/units/${u.id}/sticker`}>QR sticker (optional)</Link>
             {v.warranty.map((w) => <span key={w.id}> · <Link href={`/units/${u.id}/warranty/${encodeURIComponent(w.make)}`}>{w.make} warranty form</Link></span>)}
           </p>
         </div>
@@ -61,6 +64,24 @@ export default async function UnitPage({ params, searchParams }: { params: Promi
           </div>
         )}
       </div>
+
+      {!floor && money && office && u.state !== "sold" && (
+        <details className="card noprint">
+          <summary>Put on floor plan</summary>
+          <form action={floorplanAction}>
+            <input type="hidden" name="unitId" value={u.id} />
+            <div className="grid">
+              <label>Floor plan<select name="lender" defaultValue={DEFAULT_LENDER}>{LENDERS.map((l) => <option key={l}>{l}</option>)}</select></label>
+              <label>Transaction no.<input name="txn" /></label>
+              <label>Floor date<input type="date" name="floorDate" required /></label>
+              <label>Financed $<input name="financed" required /></label>
+              <label>Interest starts<input type="date" name="interestStart" /></label>
+              <label>Rate<input name="rateNote" placeholder="e.g. 1-month Term SOFR + 4.50%" /></label>
+            </div>
+            <p><button>Add floor plan line</button></p>
+          </form>
+        </details>
+      )}
 
       {!deal && u.state !== "sold" && (
         <div className="card noprint">
@@ -87,6 +108,13 @@ export default async function UnitPage({ params, searchParams }: { params: Promi
             ))}
           </ol>
           {seesCommission(actor) && v.commission && <p>Commission: {v.commission.amountCents == null ? "needs a rule" : dollars(v.commission.amountCents)} ({v.commission.rule}){v.commission.week ? `, paid Wednesday ${v.commission.week}` : ""}.</p>}
+          {money && v.pays.filter((p) => p.state === "pending").map((p) => (
+            <form key={p.id} action={confirmPaymentAction} className="noprint">
+              <input type="hidden" name="unitId" value={u.id} /><input type="hidden" name="id" value={p.id} />
+              <span className="tone-amber">Waiting to be confirmed: {p.source} {p.outsideId} {dollars(p.amountCents)}</span>{" "}
+              {canConfirmPayments(actor) && <button>Confirm</button>}
+            </form>
+          ))}
           <form action={refreshAction} className="noprint"><input type="hidden" name="unitId" value={u.id} /><input type="hidden" name="dealId" value={deal.id} /><button>Check Lightspeed again</button></form>
           {office && pay.state !== "paid" && (
             <div className="noprint">
@@ -105,6 +133,41 @@ export default async function UnitPage({ params, searchParams }: { params: Promi
           ))}
         </div>
       )}
+
+      <div className="card">
+        <h2>Extended warranties</h2>
+        {v.extended.length === 0 && <p className="muted">None on this cart.</p>}
+        {v.extended.map((w) => {
+          const n = noticeText(w, u, v.customer?.name ?? "there", v.store?.name ?? "");
+          return (
+            <div key={w.id}>
+              <p><b>{w.provider}</b> policy {w.policyNumber}{w.coverage ? `, ${w.coverage}` : ""}: {w.startDate} to {w.endDate}{w.termMonths ? ` (${w.termMonths} months)` : ""}{money && w.priceCents != null ? `, ${dollars(w.priceCents)}` : ""}</p>
+              <p className="muted">Customer notice: {w.noticeState === "draft" ? "draft, waiting for an owner or manager to approve" : w.noticeState === "approved" ? "approved, not sent yet" : `sent ${w.noticeSentAt ? new Date(w.noticeSentAt).toLocaleDateString("en-US") : ""}`}</p>
+              {w.noticeState !== "sent" && office && (
+                <details className="noprint"><summary>Notice to {v.customer?.email ?? "the customer"}</summary><p><b>{n.subject}</b></p><pre style={{ whiteSpace: "pre-wrap" }}>{n.body}</pre></details>
+              )}
+              <form action={noticeAction} className="noprint">
+                <input type="hidden" name="unitId" value={u.id} /><input type="hidden" name="id" value={w.id} />
+                {w.noticeState === "draft" && ["owner", "manager"].includes(actor.role) && <button name="to" value="approved">Approve notice</button>}
+                {w.noticeState === "approved" && office && <button name="to" value="sent">I sent it</button>}
+              </form>
+            </div>
+          );
+        })}
+        {office && (
+          <form action={extendedWarrantyAction} className="noprint">
+            <input type="hidden" name="unitId" value={u.id} />
+            <label>Provider <input name="provider" required size={14} /></label>{" "}
+            <label>Policy number <input name="policyNumber" required size={14} /></label>{" "}
+            <label>Coverage <input name="coverage" size={14} /></label>{" "}
+            <label>Starts <input type="date" name="startDate" required /></label>{" "}
+            <label>Ends <input type="date" name="endDate" /></label>{" "}
+            <label>or months <input name="termMonths" inputMode="numeric" size={3} /></label>{" "}
+            {money && <label>Price <input name="price" size={8} /></label>}{" "}
+            <button>Add</button>
+          </form>
+        )}
+      </div>
 
       {money && (
         <div className="card noprint">

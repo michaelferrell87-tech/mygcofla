@@ -11,7 +11,7 @@ import { dollars, todayCentral } from "@/lib/util";
 export default async function Floorplan() {
   const db = await getDb();
   const actor = await currentActor(db);
-  if (!actor) return <p>Sign in first.</p>;
+  if (!actor) return <p><a href="/signin">Sign in</a> first.</p>;
   if (!seesMoney(actor)) return <p>Your role doesn't see the floor plan.</p>;
   const rows = await db.select({ f: floorplanLines, u: units }).from(floorplanLines).innerJoin(units, eq(units.id, floorplanLines.unitId));
   const today = todayCentral();
@@ -30,7 +30,7 @@ export default async function Floorplan() {
         </div>
       )}
       <table>
-        <thead><tr><th>Serial</th><th>Lender</th><th>Floored</th><th>Days</th><th>Financed</th><th>Next curtailment</th><th>Payoff</th></tr></thead>
+        <thead><tr><th>Serial</th><th>Floor plan</th><th>Floored</th><th>Days</th><th>Financed</th><th>Next curtailment</th><th>Payoff</th></tr></thead>
         <tbody>
           {shown.map(({ f, u, v }) => (
             <tr key={f.id} className={v.pastTerm ? "tone-red" : v.warn ? "tone-amber" : ""}>

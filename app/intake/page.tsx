@@ -9,7 +9,7 @@ import { IntakeForm } from "./IntakeForm";
 export default async function Intake() {
   const db = await getDb();
   const actor = await currentActor(db);
-  if (!actor) return <p>Sign in first.</p>;
+  if (!actor) return <p><a href="/signin">Sign in</a> first.</p>;
   if (actor.role === "shop") return <p>Your role can't receive invoices.</p>;
   const list = await db.select({ id: stores.id, name: stores.name }).from(stores);
   return (<><h1>Receive an invoice</h1><IntakeForm stores={list} /></>);

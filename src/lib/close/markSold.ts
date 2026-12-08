@@ -14,9 +14,10 @@ import type { Adapters } from "@/adapters";
 import type { LsSale } from "@/adapters/lightspeed/types";
 import { rulesFor } from "@/lib/rules";
 import { draftCommission, gpCents } from "@/lib/commission";
+import { approvedPlan } from "@/lib/commissionPlan";
 import { isConfirmed, paymentState } from "@/lib/status";
 import { runOutside, markStep } from "@/lib/journal";
-import { ensureQr, transferOwner } from "@/lib/owner";
+import { transferOwner } from "@/lib/owner";
 import { warrantyPlans } from "@/lib/warranty";
 import { newId, payWednesday, serialKey, todayCentral } from "@/lib/util";
 import type { Actor } from "@/lib/auth";
@@ -172,7 +173,7 @@ export async function runCloseSteps(db: Db, a: Adapters, dealId: string) {
     }
 
     // 2. Commission line, held until funds are confirmed. Approved or paid lines are never redrawn.
-    const draft = draftCommission({ make: unit.make, saleSubtotalCents: share, discountCents: deal.discountCents, costCents: cost, batteryAddOn: deal.batteryAddOn, confirmed }, rules.commission);
+    const draft = draftCommission({ make: unit.make, saleSubtotalCents: share, discountCents: deal.discountCents, costCents: cost, batteryAddOn: deal.batteryAddOn, confirmed }, await approvedPlan(db, deal.salespersonId), rules.commission);
     const [line] = await db.select().from(commissionLines).where(and(eq(commissionLines.dealId, dealId), eq(commissionLines.personId, deal.salespersonId)));
     if (!line) {
       await db.insert(commissionLines).values({ id: newId("com"), dealId, personId: deal.salespersonId, rule: draft.rule, baseCents: draft.baseCents, amountCents: draft.amountCents, state: draft.state, week: draft.state === "ready" ? payWednesday(today) : null });
@@ -181,10 +182,10 @@ export async function runCloseSteps(db: Db, a: Adapters, dealId: string) {
     }
     report.commission = draft.state;
 
-    // 3. Owner record and QR: the cart's page moves from the store to the customer.
-    const code = await ensureQr(db, unit.id);
+    // 3. Owner record, kept by the cart's serial: the cart moves from the store to the customer.
+    // A QR sticker is optional (Michael, Dec 8) and never a step here.
     await transferOwner(db, unit.id, deal.customerId, dealId);
-    await markStep(db, { key: `${dealId}:${unit.id}:owner`, system: "mygcofla", action: "owner transfer", subject }, "done", { qr: code });
+    await markStep(db, { key: `${dealId}:${unit.id}:owner`, system: "mygcofla", action: "owner transfer", subject }, "done", { serial: unit.serial });
 
     // 4. Floor plan payoff goes due.
     if (floor && floor.payoffState === "none") {

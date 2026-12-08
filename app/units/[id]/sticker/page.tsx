@@ -12,7 +12,7 @@ import { ensureQr } from "@/lib/owner";
 export default async function Sticker({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const db = await getDb();
-  if (!(await currentActor(db))) return <p>Sign in first.</p>;
+  if (!(await currentActor(db))) return <p><a href="/signin">Sign in</a> first.</p>;
   const [u] = await db.select().from(units).where(eq(units.id, id));
   if (!u) notFound();
   const code = await ensureQr(db, u.id);

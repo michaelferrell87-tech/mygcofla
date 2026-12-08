@@ -2,7 +2,27 @@
 // DLL's "Sent to Bank" means scheduled, not paid, so a payoff goes due -> sent_to_bank -> cleared.
 
 import type { Curtailment } from "@/db/schema";
-import { daysBetween } from "./util";
+import { eq } from "drizzle-orm";
+import type { Db } from "@/db/client";
+import { auditEvents, floorplanLines, units } from "@/db/schema";
+import { daysBetween, newId } from "./util";
+
+// Floor plan lenders, per cart. Dec 8 (Michael): DLL, VGM and Kawasaki are three separate lenders. DLL is
+// the default on a new line; add a lender here when one comes on.
+export const LENDERS = ["DLL", "VGM", "Kawasaki"] as const;
+export const DEFAULT_LENDER = LENDERS[0];
+
+export async function addFloorplanLine(db: Db, i: { unitId: string; lender: string; transactionNumber?: string; floorDate: string; financedCents: number; interestStart?: string; rateNote?: string; curtailments?: Curtailment[]; by: string }) {
+  if (!(LENDERS as readonly string[]).includes(i.lender)) return { ok: false as const, message: "Pick DLL, VGM or Kawasaki." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(i.floorDate)) return { ok: false as const, message: "Floor date is needed." };
+  if (!(i.financedCents > 0)) return { ok: false as const, message: "Financed amount is needed." };
+  const [u] = await db.select().from(units).where(eq(units.id, i.unitId));
+  if (!u) return { ok: false as const, message: "No such cart." };
+  const [row] = await db.insert(floorplanLines).values({ id: newId("fp"), unitId: u.id, storeId: u.storeId, lender: i.lender, transactionNumber: i.transactionNumber?.trim() || null, floorDate: i.floorDate, financedCents: i.financedCents, interestStart: i.interestStart || null, rateNote: i.rateNote?.trim() || null, curtailments: i.curtailments ?? [], confirmedBy: i.by }).onConflictDoNothing().returning();
+  if (!row) return { ok: false as const, message: "That transaction is already on this cart." };
+  await db.insert(auditEvents).values({ actor: i.by, subject: `unit:${u.id}`, action: "floorplan_added", after: { lender: i.lender, transactionNumber: i.transactionNumber } });
+  return { ok: true as const, line: row };
+}
 
 export type PayoffState = "none" | "due" | "sent_to_bank" | "cleared";
 

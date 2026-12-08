@@ -38,8 +38,8 @@ export function closeSteps(f: CloseFacts): StepView[] {
     : f.commission.state === "needs_rule" ? { key: "commission", label: "Commission line", state: "problem", detail: "No rule on file covers this sale" }
     : f.commission.state === "waiting_on_funds" ? { key: "commission", label: "Commission line", state: "waiting", detail: "Waiting on funds" }
     : { key: "commission", label: "Commission line", state: "done", detail: f.commission.state === "paid" ? "Paid" : "Ready for the Wednesday list" });
-  out.push(f.owner && f.owner.toCustomerId === f.dealCustomerId ? { key: "owner", label: "Owner record and QR", state: "done", detail: f.qr ? `QR ${f.qr} now opens the customer's cart` : "Owner set; QR not printed yet" }
-    : { key: "owner", label: "Owner record and QR", state: "todo", detail: "Owner not moved to the customer" });
+  out.push(f.owner && f.owner.toCustomerId === f.dealCustomerId ? { key: "owner", label: "Owner record", state: "done", detail: f.qr ? `Moved to the customer; QR ${f.qr} opens their cart` : "Moved to the customer" }
+    : { key: "owner", label: "Owner record", state: "todo", detail: "Owner not moved to the customer" });
   out.push(!f.listing || f.listing.state === "draft" ? { key: "website", label: "Website", state: "done", detail: "Not listed" }
     : f.listing.state === "delisted" ? { key: "website", label: "Website", state: "done", detail: "Taken off the website" }
     : !confirmed ? { key: "website", label: "Website", state: "waiting", detail: "Still listed; comes down once payment is confirmed" }

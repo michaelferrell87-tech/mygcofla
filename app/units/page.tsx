@@ -10,7 +10,7 @@ export default async function Units({ searchParams }: { searchParams: Promise<{ 
   const { store, q } = await searchParams;
   const db = await getDb();
   const actor = await currentActor(db);
-  if (!actor) return <p>Sign in first.</p>;
+  if (!actor) return <p><a href="/signin">Sign in</a> first.</p>;
   const all = await db.select().from(units).orderBy(asc(units.serial));
   const storeList = await db.select().from(stores);
   const shown = all.filter((u) => (!store || u.storeId === store) && (!q || `${u.serial} ${u.model} ${u.make}`.toLowerCase().includes(q.toLowerCase())));

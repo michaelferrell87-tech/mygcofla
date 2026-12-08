@@ -2,10 +2,12 @@
 
 import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { units, deals, dealUnits, deqEntries, listings, commissionLines, floorplanLines, warrantyRegistrations, journal } from "@/db/schema";
+import { units, deals, dealUnits, deqEntries, listings, commissionLines, floorplanLines, warrantyRegistrations, journal, extendedWarranties, payments } from "@/db/schema";
 import { floorView } from "./floorplan";
 import { DEFAULT_RULES } from "./rules";
-import { todayCentral } from "./util";
+import { daysBetween, todayCentral } from "./util";
+import { END_REMINDER_DAYS } from "./extendedWarranty";
+import { pendingPlans } from "./commissionPlan";
 
 export type ExceptionItem = { kind: string; title: string; detail: string; unitId?: string; tone: "red" | "amber" };
 
@@ -35,8 +37,17 @@ export async function exceptions(db: Db, storeId?: string): Promise<ExceptionIte
   // Commission with no rule
   for (const c of await db.select().from(commissionLines).where(eq(commissionLines.state, "needs_rule"))) {
     const [du] = await db.select().from(dealUnits).where(eq(dealUnits.dealId, c.dealId));
-    if (du && byId.has(du.unitId)) out.push({ kind: "commission_rule", title: "Commission needs a rule", detail: `${label(du.unitId)}: ${c.rule}`, unitId: du.unitId, tone: "amber" });
+    if (du && byId.has(du.unitId)) out.push({ kind: "commission_rule", title: "Commission can't be worked out yet", detail: `${label(du.unitId)}: ${c.rule}`, unitId: du.unitId, tone: "amber" });
   }
+  // Payments recorded but not confirmed yet (ACH, QuoteMachine, checks)
+  for (const p of await db.select().from(payments).where(eq(payments.state, "pending"))) {
+    const [du] = await db.select().from(dealUnits).where(eq(dealUnits.dealId, p.dealId));
+    if (du && byId.has(du.unitId)) out.push({ kind: "payment_unconfirmed", title: "Payment to confirm", detail: `${label(du.unitId)}: ${p.source} ${p.outsideId ?? ""}`, unitId: du.unitId, tone: "amber" });
+  }
+  // Commission plans waiting on the approver, and lines ready for this week's approval
+  for (const pl of await pendingPlans(db)) out.push({ kind: "commission_plan", title: "Commission plan to approve", detail: pl.person?.name ?? pl.personId, tone: "amber" });
+  const ready = await db.select().from(commissionLines).where(eq(commissionLines.state, "ready"));
+  if (ready.length) out.push({ kind: "commission_ready", title: "Commission ready to approve", detail: `${ready.length} line${ready.length === 1 ? "" : "s"} on the commission page`, tone: "amber" });
   // Floor plan: payoff not cleared, curtailment past term or close
   for (const f of (await db.select().from(floorplanLines)).filter(inStore)) {
     if (f.payoffState === "due" || f.payoffState === "sent_to_bank") {
@@ -52,6 +63,13 @@ export async function exceptions(db: Db, storeId?: string): Promise<ExceptionIte
   for (const w of await db.select().from(warrantyRegistrations).where(isNull(warrantyRegistrations.registeredAt))) {
     if (!byId.has(w.unitId)) continue;
     out.push({ kind: "warranty_open", title: `${w.make} warranty not registered`, detail: `${label(w.unitId)}${w.deadline ? `, due by ${w.deadline}` : ""}`, unitId: w.unitId, tone: w.deadline && w.deadline <= today ? "red" : "amber" });
+  }
+  // Extended warranties: a notice the customer hasn't had yet, and coverage ending soon
+  for (const w of await db.select().from(extendedWarranties)) {
+    if (!byId.has(w.unitId)) continue;
+    if (w.noticeState !== "sent") out.push({ kind: "ext_warranty_notice", title: w.noticeState === "draft" ? "Extended warranty notice to approve" : "Extended warranty notice approved, not sent", detail: `${label(w.unitId)}: ${w.provider} ${w.policyNumber}`, unitId: w.unitId, tone: "amber" });
+    const left = daysBetween(today, w.endDate);
+    if (left >= 0 && left <= END_REMINDER_DAYS && !w.endReminderSentAt) out.push({ kind: "ext_warranty_ending", title: "Extended warranty ending", detail: `${label(w.unitId)}: ${w.provider} ${w.policyNumber} ends ${w.endDate}`, unitId: w.unitId, tone: "amber" });
   }
   // In stock without a price
   for (const u of allUnits) if (u.state === "in_stock" && !u.priceCents) out.push({ kind: "unpriced", title: "In stock, no price", detail: label(u.id), unitId: u.id, tone: "amber" });

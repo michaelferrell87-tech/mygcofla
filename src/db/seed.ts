@@ -22,7 +22,8 @@ export async function seedDemo(db: Db) {
   await db.insert(people).values([
     { id: "p_owner", name: "Demo Owner", email: "owner@example.com", role: "owner", storeId: "bossier", lightspeedEmployeeId: "1", canSeeCommission: true },
     { id: "p_sales", name: "Demo Salesperson", email: "sales@example.com", role: "sales", storeId: "bossier", lightspeedEmployeeId: "7" },
-    { id: "p_shop", name: "Demo Lot Tech", role: "shop", storeId: "bossier" },
+    { id: "p_shop", name: "Demo Lot Tech", role: "shop", storeId: "bossier", duties: ["warranty_registrations"] },
+    { id: "p_office", name: "Demo Office", email: "office@example.com", role: "office", storeId: "bossier", canSeeCommission: true, duties: ["confirms_payments", "approves_commission"] },
   ]).onConflictDoNothing();
   await db.insert(units).values([
     { id: "unit_demo1", serial: DEMO.soldSerial, storeId: "bossier", make: "Club Car", model: "Onward 4PL Lithium", modelYear: 2027, seats: 4, power: "lithium", color: "Midnight Silver", costCents: 1150000, prepCents: 20000, priceCents: 1499500, photos: ["/demo/cart.svg"] },
@@ -30,8 +31,8 @@ export async function seedDemo(db: Db) {
     { id: "unit_demo3", serial: "DEMO-ONW-0003", storeId: "baton-rouge", make: "Club Car", model: "Onward 2P Lifted", modelYear: 2027, seats: 2, power: "lithium", color: "Black", costCents: 1010000, prepCents: 20000, priceCents: 1349500, battery: "Eco Battery 105Ah" },
   ]).onConflictDoNothing();
   await db.insert(floorplanLines).values([
-    { id: "fp_demo1", unitId: "unit_demo1", storeId: "bossier", lender: "DLL Finance", transactionNumber: "DEMO-T1", floorDate: addDays(today, -40), financedCents: 1150000, interestStart: addDays(today, 50), rateNote: "1-month Term SOFR + 4.50%", curtailments: [{ due: addDays(today, 140), amountCents: 115000 }] },
-    { id: "fp_demo2", unitId: "unit_demo2", storeId: "bossier", lender: "DLL Finance", transactionNumber: "DEMO-T2", floorDate: addDays(today, -170), financedCents: 1320000, interestStart: addDays(today, -80), curtailments: [{ due: addDays(today, 6), amountCents: 132000 }] },
+    { id: "fp_demo1", unitId: "unit_demo1", storeId: "bossier", lender: "DLL", transactionNumber: "DEMO-T1", floorDate: addDays(today, -40), financedCents: 1150000, interestStart: addDays(today, 50), rateNote: "1-month Term SOFR + 4.50%", curtailments: [{ due: addDays(today, 140), amountCents: 115000 }] },
+    { id: "fp_demo2", unitId: "unit_demo2", storeId: "bossier", lender: "DLL", transactionNumber: "DEMO-T2", floorDate: addDays(today, -170), financedCents: 1320000, interestStart: addDays(today, -80), curtailments: [{ due: addDays(today, 6), amountCents: 132000 }] },
   ]).onConflictDoNothing();
   await db.insert(listings).values([{ id: "lst_demo1", unitId: "unit_demo1", website: "fake", outsideId: "fake-demo-1", state: "live", sentPriceCents: 1499500 }]).onConflictDoNothing();
   await db.insert(customers).values([{ id: "cus_demo_course", name: "Demo Country Club", kind: "course", lightspeedCustomerId: "900" }]).onConflictDoNothing();

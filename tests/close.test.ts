@@ -2,11 +2,11 @@ import { describe, it, expect } from "vitest";
 import { eq } from "drizzle-orm";
 import { world, owner, shop } from "./helpers";
 import { markSold, refreshDeal } from "@/lib/close/markSold";
-import { addPayment } from "@/lib/payments";
+import { addPayment, confirmPayment } from "@/lib/payments";
 import { receiveIntake } from "@/lib/intake";
 import { publishUnit } from "@/lib/listing";
 import { exceptions } from "@/lib/exceptions";
-import { units, deqEntries, commissionLines, listings, ownerRecords, floorplanLines, warrantyRegistrations, journal, qrCodes } from "@/db/schema";
+import { units, deqEntries, commissionLines, listings, ownerRecords, floorplanLines, warrantyRegistrations, journal, qrCodes, payments } from "@/db/schema";
 import { GcrWebsite } from "@/adapters/website/gcr";
 import { GraphDeqWorkbook } from "@/adapters/graph/deq";
 
@@ -42,7 +42,7 @@ describe("Mark sold", () => {
     const [com] = await db.select().from(commissionLines);
     expect(com).toMatchObject({ state: "needs_rule", personId: "p_sales" });   // GP $3,295 is over the flat threshold, no rate on file
     expect((await db.select().from(ownerRecords))[0]!.current).toBe(true);
-    expect((await db.select().from(qrCodes)).length).toBe(1);
+    expect((await db.select().from(qrCodes)).length).toBe(0);   // QR is optional: the close never makes one
     expect((await db.select().from(floorplanLines).where(eq(floorplanLines.id, "fp_demo1")))[0]!.payoffState).toBe("due");
     expect((await db.select().from(warrantyRegistrations))[0]).toMatchObject({ make: "Club Car", how: "portal" });
     // Deposit only: the cart stays on the website
@@ -63,13 +63,17 @@ describe("Mark sold", () => {
     expect(again.ok).toBe(false);
   });
 
-  it("a check marked by the office confirms the deal the same way", async () => {
+  it("an ACH payment waits for a confirmer, then confirms the deal the same way", async () => {
     const { db, a, website } = await world();
     const r = await markSold(db, a, owner, { unitId: "unit_demo1", expectedVersion: 1 });
     if (!r.ok) throw new Error("close failed");
-    const first = await addPayment(db, a, { dealId: r.dealId, source: "check", outsideId: "1043", amountCents: 1149450, by: "p_owner" });
-    expect(first.ok && first.counted).toBe(true);
-    const dup = await addPayment(db, a, { dealId: r.dealId, source: "check", outsideId: "1043", amountCents: 1149450, by: "p_owner" });
+    const first = await addPayment(db, a, { dealId: r.dealId, source: "ach", outsideId: "1043", amountCents: 1149450, by: "p_sales" });
+    expect(first.ok && first.counted && first.pending).toBe(true);
+    expect(website.live.has("fake-demo-1")).toBe(true);                     // not counted yet, still listed
+    const [p] = await db.select().from(payments).where(eq(payments.outsideId, "1043"));
+    expect((await confirmPayment(db, a, p!.id, { id: "p_sales", role: "sales", duties: [] })).ok).toBe(false);
+    expect((await confirmPayment(db, a, p!.id, { id: "p_office", role: "office", duties: ["confirms_payments"] })).ok).toBe(true);
+    const dup = await addPayment(db, a, { dealId: r.dealId, source: "ach", outsideId: "1043", amountCents: 1149450, by: "p_owner" });
     expect(dup.ok && dup.counted).toBe(false);
     expect(website.live.has("fake-demo-1")).toBe(false);
   });

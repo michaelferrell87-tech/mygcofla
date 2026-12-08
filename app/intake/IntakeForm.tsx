@@ -20,7 +20,7 @@ export function IntakeForm({ stores }: { stores: { id: string; name: string }[] 
         <div className={`card ${state.problems.length ? "tone-amber" : "tone-green"}`}>
           <p>{state.message}</p>
           {state.problems.length > 0 && <ul>{state.problems.map((p, i) => <li key={i}>Line {p.row}{p.serial ? ` (${p.serial})` : ""}: {p.message}</li>)}</ul>}
-          {state.created.length > 0 && <ul>{state.created.map((c) => <li key={c.unitId}><Link href={`/units/${c.unitId}`}>{c.serial}</Link>, QR {c.qr}, <Link href={`/units/${c.unitId}/sticker`}>print sticker</Link></li>)}</ul>}
+          {state.created.length > 0 && <ul>{state.created.map((c) => <li key={c.unitId}><Link href={`/units/${c.unitId}`}>{c.serial}</Link></li>)}</ul>}
         </div>
       )}
     </>

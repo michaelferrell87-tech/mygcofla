@@ -18,7 +18,8 @@ export default async function Layout({ children }: { children: ReactNode }) {
           <Link href="/units">Carts</Link>
           <Link href="/intake">Intake</Link>
           <Link href="/floorplan">Floor plan</Link>
-          <span className="who">{actor ? `${actor.name} (${actor.role})` : "Not signed in"}{devSignInAllowed() && <> · <Link href="/dev">switch</Link></>}</span>
+          <Link href="/commission">Commission</Link>
+          <span className="who">{actor ? `${actor.name} (${actor.role})` : "Not signed in"}{devSignInAllowed() ? <> · <Link href="/dev">switch</Link></> : actor ? <form action="/api/auth/logout" method="post" style={{ display: "inline" }}> <button>Lock</button></form> : <> · <Link href="/signin">sign in</Link></>}</span>
         </header>
         <main>{children}</main>
       </body>

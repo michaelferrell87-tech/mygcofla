@@ -1,5 +1,7 @@
 # MyGCOFLA
 
+Picking this up? Start with [HANDOFF.md](HANDOFF.md).
+
 Phase 1: the sold-car close for Golf Cars of Louisiana, on top of Lightspeed.
 
 Press **Mark sold** on a cart and MyGCOFLA checks the Lightspeed sale (serial, customer, totals,

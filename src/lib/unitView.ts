@@ -1,7 +1,7 @@
 // Everything one cart's page shows, loaded in one place.
 import { and, eq, desc } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { units, stores, deals, dealUnits, payments, deqEntries, commissionLines, listings, warrantyRegistrations, floorplanLines, qrCodes, customers, journal } from "@/db/schema";
+import { units, stores, deals, dealUnits, payments, deqEntries, commissionLines, listings, warrantyRegistrations, floorplanLines, qrCodes, customers, journal, extendedWarranties } from "@/db/schema";
 import { closeSteps, paymentState } from "./status";
 import { currentOwner } from "./owner";
 import { floorView } from "./floorplan";
@@ -21,6 +21,7 @@ export async function unitView(db: Db, unitId: string) {
   const [commission] = deal ? await db.select().from(commissionLines).where(eq(commissionLines.dealId, deal.id)) : [];
   const [listing] = await db.select().from(listings).where(eq(listings.unitId, unitId));
   const warranty = await db.select().from(warrantyRegistrations).where(eq(warrantyRegistrations.unitId, unitId));
+  const extended = await db.select().from(extendedWarranties).where(eq(extendedWarranties.unitId, unitId));
   const [floor] = await db.select().from(floorplanLines).where(eq(floorplanLines.unitId, unitId));
   const [qr] = await db.select().from(qrCodes).where(eq(qrCodes.unitId, unitId));
   const owner = await currentOwner(db, unitId);
@@ -30,5 +31,5 @@ export async function unitView(db: Db, unitId: string) {
     listing: listing ?? null, warranty, floorplan: floor ?? null, qr: qr?.code ?? null,
   }) : [];
   const floorNow = floor ? floorView({ floorDate: floor.floorDate, interestStart: floor.interestStart, curtailments: floor.curtailments }, todayCentral(), DEFAULT_RULES.floorplanWarnDays) : null;
-  return { unit, store, deal, pays, pay, customer, deq, commission, listing, warranty, floor, floorNow, qr, owner, outside, steps };
+  return { unit, store, deal, pays, pay, customer, deq, commission, listing, warranty, extended, floor, floorNow, qr, owner, outside, steps };
 }

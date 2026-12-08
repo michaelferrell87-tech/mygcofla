@@ -1,6 +1,7 @@
-// Owners and QR, in place of Motorcode. Each cart has one QR sticker that opens /q/<code>. The page
-// shows the cart (model, manual, service due, warranty) to anyone who scans it, and the owner's own
-// details only through the owner's private link. A transfer adds to the chain; nothing is deleted.
+// Owners, in place of Motorcode, kept by the cart (its serial). A transfer adds to the chain; nothing
+// is deleted. A QR sticker is optional (Michael, Dec 8: scan sale carts and rentals, but never a
+// required step like Motorcode): printing one makes a code that opens /q/<code>, which shows the cart
+// to anyone and the owner's details only through the owner's private link.
 
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db/client";

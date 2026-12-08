@@ -8,6 +8,27 @@
       "when": 1796710305435,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796712345866,
+      "tag": "0001_pin_signin",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796712505710,
+      "tag": "0002_extended_warranty",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796712848398,
+      "tag": "0003_staff_duties_commission_plans",
+      "breakpoints": true
     }
   ]
 }

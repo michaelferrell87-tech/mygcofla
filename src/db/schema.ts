@@ -6,6 +6,7 @@
 // Statuses that can be worked out (where a unit is, whether a deal is confirmed) are computed in
 // src/lib/status.ts and not stored, as SSP's lib/orderstatus.js does.
 
+import { sql } from "drizzle-orm";
 import {
   pgTable, text, integer, boolean, timestamp, date, jsonb, uniqueIndex, index, serial, pgEnum,
 } from "drizzle-orm/pg-core";
@@ -31,8 +32,15 @@ export const people = pgTable("person", {
   role: roleEnum("role").notNull(),
   storeId: text("store_id").references(() => stores.id),
   lightspeedEmployeeId: text("lightspeed_employee_id"),
-  pinHash: text("pin_hash"),                  // shop phones only
+  // Everyday sign-in: a PIN each person sets once, right after their first Microsoft sign-in.
+  // (Lightspeed's API doesn't expose employee PINs, so it can't check theirs.) scrypt, salted.
+  pinHash: text("pin_hash"),
+  pinFailures: integer("pin_failures").notNull().default(0),   // 5 wrong in a row: Microsoft again
+  entraOid: text("entra_oid"),                // the Microsoft account's object id, set at first sign-in
   canSeeCommission: boolean("can_see_commission").notNull().default(false),
+  // Jobs that are this person's beyond their role (src/lib/duties.ts): confirms_payments,
+  // approves_commission, warranty_registrations. The home list names who each item waits on.
+  duties: text("duties").array().notNull().default(sql`'{}'::text[]`),
   active: boolean("active").notNull().default(true),
   created: created(),
 }, (t) => [uniqueIndex("person_email").on(t.email)]);
@@ -83,7 +91,7 @@ export const floorplanLines = pgTable("floorplan_line", {
   id: id(),
   unitId: text("unit_id").notNull().references(() => units.id),
   storeId: text("store_id").notNull().references(() => stores.id),
-  lender: text("lender").notNull(),           // "DLL Finance" today
+  lender: text("lender").notNull(),           // one of LENDERS (src/lib/floorplan.ts): DLL, VGM, Kawasaki
   account: text("account"),
   transactionNumber: text("transaction_number"),
   floorDate: date("floor_date").notNull(),
@@ -220,6 +228,24 @@ export const commissionLines = pgTable("commission_line", {
   created: created(),
 }, (t) => [uniqueIndex("commission_deal_person").on(t.dealId, t.personId)]);
 
+// Each salesperson's (and manager's) own commission plan, entered by them at first sign-in
+// (Dec 8, Michael). It counts only once an approver (Alexis) approves it; nobody approves their own.
+// terms: { tiers: [{ fromGpCents, flatCents | percent }], batteryAddOnCents, note } (src/lib/commissionPlan.ts)
+export const commissionPlans = pgTable("commission_plan", {
+  id: id(),
+  personId: text("person_id").notNull().references(() => people.id),
+  terms: jsonb("terms").notNull(),
+  state: text("state").notNull().default("pending"),     // pending | approved | sent_back | replaced
+  decidedBy: text("decided_by").references(() => people.id),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  decisionNote: text("decision_note"),
+  created: created(),
+}, (t) => [
+  index("commission_plan_person").on(t.personId),
+  uniqueIndex("commission_plan_one_approved").on(t.personId).where(sql`state = 'approved'`),
+  uniqueIndex("commission_plan_one_pending").on(t.personId).where(sql`state = 'pending'`),
+]);
+
 export const warrantyRegistrations = pgTable("warranty_registration", {
   id: id(),
   unitId: text("unit_id").notNull().references(() => units.id),
@@ -234,6 +260,33 @@ export const warrantyRegistrations = pgTable("warranty_registration", {
   deadline: date("deadline"),
   created: created(),
 }, (t) => [uniqueIndex("warranty_unit_deal_make").on(t.unitId, t.dealId, t.make)]);
+
+// Extended warranties sold with a cart (Michael, Dec 8): kept by the cart's serial, shown on its owner
+// record, and the customer is told the dates and policy number. A notice to the customer is a draft a
+// person approves and sends; nothing goes out on its own.
+export const extendedWarranties = pgTable("extended_warranty", {
+  id: id(),
+  unitId: text("unit_id").notNull().references(() => units.id),
+  serial: text("serial").notNull(),            // copied from the cart: the serial is the source of truth
+  dealId: text("deal_id").references(() => deals.id),
+  customerId: text("customer_id").references(() => customers.id),
+  provider: text("provider").notNull(),
+  policyNumber: text("policy_number").notNull(),
+  coverage: text("coverage"),                  // plan name or what it covers, as the policy reads
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  termMonths: integer("term_months"),
+  priceCents: integer("price_cents"),
+  // the notice telling the customer the dates and policy: draft -> approved -> sent (marked by a person)
+  noticeState: text("notice_state").notNull().default("draft"),
+  noticeApprovedBy: text("notice_approved_by"),
+  noticeApprovedAt: timestamp("notice_approved_at", { withTimezone: true }),
+  noticeSentBy: text("notice_sent_by"),
+  noticeSentAt: timestamp("notice_sent_at", { withTimezone: true }),
+  endReminderSentAt: timestamp("end_reminder_sent_at", { withTimezone: true }),
+  addedBy: text("added_by").notNull(),
+  created: created(),
+}, (t) => [uniqueIndex("ext_warranty_policy").on(t.provider, t.policyNumber), index("ext_warranty_serial").on(t.serial)]);
 
 // Store rules, edited on an admin screen and logged, so a rule changes without a deploy.
 export const rules = pgTable("rule", {

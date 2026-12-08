@@ -6,14 +6,9 @@ import { and, inArray } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { rules as rulesTable } from "@/db/schema";
 
+// Store-wide commission facts. What each person earns on a sale is their own approved plan
+// (src/lib/commissionPlan.ts), not a store rule: Dec 8, Michael.
 export type CommissionRules = {
-  // GP under this pays a flat amount
-  flatUnderGpCents: number;
-  flatAmountCents: number;
-  // GP at or over the threshold: percent of GP. null = not on file yet, so the line waits on a person.
-  overGpPercent: number | null;
-  // added when the deal sold a battery upgrade. null = amount not on file yet.
-  batteryAddOnCents: number | null;
   // rentals: percent of the rental before tax and delivery
   rentalPercent: number;
   // people who get no rental commission (person ids)
@@ -35,10 +30,6 @@ export const DEFAULT_RULES: Rules = {
   prepCents: 20000,
   newCarTaxClassFor: ["LSV", "HuntVe 4 Forward"],
   commission: {
-    flatUnderGpCents: 300000,
-    flatAmountCents: 20000,
-    overGpPercent: null,
-    batteryAddOnCents: null,
     rentalPercent: 7,
     noRentalCommission: [],
     discountDoesNotCut: ["HuntVe"],

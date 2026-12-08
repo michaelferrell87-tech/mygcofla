@@ -9,12 +9,15 @@ import { adapters } from "@/adapters";
 import { currentActor, seesMoney } from "@/lib/auth";
 import { markSold, refreshDeal } from "@/lib/close/markSold";
 import { publishUnit } from "@/lib/listing";
-import { addPayment, setFinanceApproved } from "@/lib/payments";
+import { addPayment, canConfirmPayments, confirmPayment, setFinanceApproved } from "@/lib/payments";
 import { receiveIntake, parseIntakeRows } from "@/lib/intake";
-import { canMovePayoff, type PayoffState } from "@/lib/floorplan";
+import { addFloorplanLine, canMovePayoff, type PayoffState } from "@/lib/floorplan";
+import { submitPlan, decidePlan, type Tier } from "@/lib/commissionPlan";
+import { canApproveCommission } from "@/lib/commission";
 import { settle } from "@/lib/journal";
-import { auditEvents, floorplanLines, units, warrantyRegistrations } from "@/db/schema";
+import { auditEvents, commissionLines, floorplanLines, units, warrantyRegistrations } from "@/db/schema";
 import { toCents } from "@/lib/util";
+import { addExtendedWarranty, moveNotice } from "@/lib/extendedWarranty";
 
 const back = (unitId: string, msg?: string) => {
   revalidatePath(`/units/${unitId}`);
@@ -78,8 +81,8 @@ export async function paymentAction(form: FormData) {
   let amount: number;
   try { amount = toCents(String(form.get("amount"))); } catch { return back(unitId, "That amount isn't a number."); }
   const source = String(form.get("source")) as "check" | "ach" | "quotemachine";
-  const r = await addPayment(db, adapters(), { dealId, source, outsideId: String(form.get("ref") || ""), amountCents: amount, by: actor.id });
-  back(unitId, r.ok ? (r.counted ? "Payment recorded." : "That payment was already recorded.") : r.message);
+  const r = await addPayment(db, adapters(), { dealId, source, outsideId: String(form.get("ref") || ""), amountCents: amount, by: actor.id, byCanConfirm: canConfirmPayments(actor) });
+  back(unitId, r.ok ? (!r.counted ? "That payment was already recorded." : r.pending ? "Payment recorded. It counts once Alexis or Keelie confirms it." : "Payment recorded.") : r.message);
 }
 
 export async function warrantyDoneAction(form: FormData) {
@@ -112,7 +115,7 @@ export async function settleAction(form: FormData) {
   back(String(form.get("unitId")), "Step settled.");
 }
 
-export type IntakeState = { message: string; problems: { row: number; serial: string; message: string }[]; created: { unitId: string; serial: string; qr: string }[] } | null;
+export type IntakeState = { message: string; problems: { row: number; serial: string; message: string }[]; created: { unitId: string; serial: string }[] } | null;
 
 export async function intakeAction(_prev: IntakeState, form: FormData): Promise<IntakeState> {
   const db = await getDb();
@@ -126,4 +129,103 @@ export async function intakeAction(_prev: IntakeState, form: FormData): Promise<
   });
   revalidatePath("/units");
   return { message: `${r.created.length} cart${r.created.length === 1 ? "" : "s"} received.`, problems: r.problems, created: r.created };
+}
+
+const OFFICE_ROLES = ["owner", "manager", "office"];
+
+export async function extendedWarrantyAction(form: FormData) {
+  const db = await getDb();
+  const actor = await currentActor(db);
+  const unitId = String(form.get("unitId"));
+  if (!actor || !OFFICE_ROLES.includes(actor.role)) return back(unitId, "The office adds extended warranties.");
+  const term = Number(form.get("termMonths") || 0);
+  let priceCents: number | undefined;
+  try { priceCents = form.get("price") ? toCents(String(form.get("price"))) : undefined; } catch { return back(unitId, "That price isn't an amount."); }
+  const r = await addExtendedWarranty(db, {
+    unitId, provider: String(form.get("provider") ?? ""), policyNumber: String(form.get("policyNumber") ?? ""),
+    coverage: String(form.get("coverage") ?? ""), startDate: String(form.get("startDate") ?? ""),
+    endDate: String(form.get("endDate") ?? "") || undefined, termMonths: term > 0 ? term : undefined, priceCents, by: actor.id,
+  });
+  back(unitId, r.ok ? "Extended warranty added. The customer notice is a draft until an owner or manager approves it." : r.message);
+}
+
+export async function noticeAction(form: FormData) {
+  const db = await getDb();
+  const actor = await currentActor(db);
+  const unitId = String(form.get("unitId"));
+  if (!actor) return back(unitId, "Sign in first.");
+  const to = form.get("to") === "sent" ? "sent" : "approved";
+  const r = await moveNotice(db, String(form.get("id")), to, actor);
+  back(unitId, r.ok ? (to === "approved" ? "Notice approved. Send it from your mail, then mark it sent." : "Marked sent.") : r.message);
+}
+
+export async function floorplanAction(form: FormData) {
+  const db = await getDb();
+  const actor = await currentActor(db);
+  const unitId = String(form.get("unitId"));
+  if (!actor || !OFFICE_ROLES.includes(actor.role)) return back(unitId, "The office puts carts on the floor plan.");
+  let financed: number;
+  try { financed = toCents(String(form.get("financed"))); } catch { return back(unitId, "The financed amount isn't a number."); }
+  const r = await addFloorplanLine(db, {
+    unitId, lender: String(form.get("lender")), transactionNumber: String(form.get("txn") ?? ""), floorDate: String(form.get("floorDate") ?? ""),
+    financedCents: financed, interestStart: String(form.get("interestStart") ?? "") || undefined, rateNote: String(form.get("rateNote") ?? ""), by: actor.id,
+  });
+  back(unitId, r.ok ? "Floor plan line added." : r.message);
+}
+
+const toCentsOrNull = (v: FormDataEntryValue | null) => { const s = String(v ?? "").trim(); return s === "" ? null : toCents(s); };
+
+export async function planSubmitAction(form: FormData) {
+  const db = await getDb();
+  const actor = await currentActor(db);
+  if (!actor) redirect("/signin");
+  const tiers: Tier[] = [];
+  try {
+    for (let i = 0; i < 4; i++) {
+      const from = String(form.get(`from${i}`) ?? "").trim();
+      const flat = toCentsOrNull(form.get(`flat${i}`));
+      const pct = String(form.get(`pct${i}`) ?? "").trim();
+      if (i > 0 && from === "" && flat == null && pct === "") continue;
+      tiers.push({ fromGpCents: i === 0 ? 0 : toCents(from || "0"), flatCents: flat, percent: pct === "" ? null : Number(pct) });
+    }
+  } catch { redirect(`/commission/mine?msg=${encodeURIComponent("One of the amounts isn't a number.")}`); }
+  const r = await submitPlan(db, actor!.id, { tiers, batteryAddOnCents: toCentsOrNull(form.get("battery")), note: String(form.get("note") ?? "").trim() || undefined });
+  revalidatePath("/commission/mine");
+  redirect(`/commission/mine?msg=${encodeURIComponent(r.ok ? "Sent to the commission approver. It counts once it's approved." : r.message)}`);
+}
+
+export async function planDecideAction(form: FormData) {
+  const db = await getDb();
+  const actor = await currentActor(db);
+  if (!actor) redirect("/signin");
+  const decision = form.get("decision") === "sent_back" ? "sent_back" : "approved";
+  const r = await decidePlan(db, String(form.get("id")), actor!, decision, String(form.get("note") ?? ""));
+  revalidatePath("/commission");
+  redirect(`/commission?msg=${encodeURIComponent(r.ok ? (decision === "approved" ? "Plan approved. Open commission lines are worked out again on the next Lightspeed check." : "Sent back with your note.") : r.message)}`);
+}
+
+export async function commissionApproveAction(form: FormData) {
+  const db = await getDb();
+  const actor = await currentActor(db);
+  if (!actor || !canApproveCommission(actor)) redirect(`/commission?msg=${encodeURIComponent("Only the commission approver or an owner approves commission.")}`);
+  const ids = form.getAll("id").map(String);
+  let n = 0;
+  for (const id of ids) {
+    const [c] = await db.select().from(commissionLines).where(and(eq(commissionLines.id, id), eq(commissionLines.state, "ready")));
+    if (!c || c.personId === actor!.id) continue;     // nobody approves their own commission
+    await db.update(commissionLines).set({ state: "approved" }).where(and(eq(commissionLines.id, id), eq(commissionLines.state, "ready")));
+    await db.insert(auditEvents).values({ actor: actor!.id, subject: `deal:${c.dealId}`, action: "commission_approved", after: { lineId: id, amountCents: c.amountCents } });
+    n++;
+  }
+  revalidatePath("/commission");
+  redirect(`/commission?msg=${encodeURIComponent(`${n} line${n === 1 ? "" : "s"} approved.`)}`);
+}
+
+export async function confirmPaymentAction(form: FormData) {
+  const db = await getDb();
+  const actor = await currentActor(db);
+  const unitId = String(form.get("unitId"));
+  if (!actor) return back(unitId, "Sign in first.");
+  const r = await confirmPayment(db, adapters(), String(form.get("id")), actor);
+  back(unitId, r.ok ? "Payment confirmed." : r.message);
 }
