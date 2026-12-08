@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db/client";
 import { customers, qrCodes, stores, units, warrantyRegistrations, extendedWarranties } from "@/db/schema";
-import { currentOwner } from "@/lib/owner";
+import { currentOwner, ownerTokenMatches } from "@/lib/owner";
 
 // What anyone sees when they scan a cart's sticker: the cart and how to get help. No prices, no
 // owner. The owner's own link (?t=...) adds their name, warranty status and extended warranty policies, nothing more.
@@ -18,7 +18,7 @@ export default async function QrPage({ params, searchParams }: { params: Promise
   if (!u) notFound();
   const [store] = await db.select().from(stores).where(eq(stores.id, u.storeId));
   const owner = await currentOwner(db, u.id);
-  const isOwner = Boolean(t && owner && t === owner.ownerToken);
+  const isOwner = Boolean(owner && ownerTokenMatches(t, owner.ownerToken));
   const [cust] = isOwner && owner ? await db.select().from(customers).where(eq(customers.id, owner.toCustomerId)) : [];
   const warranty = isOwner ? await db.select().from(warrantyRegistrations).where(eq(warrantyRegistrations.unitId, u.id)) : [];
   const extended = isOwner ? await db.select().from(extendedWarranties).where(eq(extendedWarranties.unitId, u.id)) : [];

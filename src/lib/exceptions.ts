@@ -26,22 +26,29 @@ export async function exceptions(db: Db, storeId?: string): Promise<ExceptionIte
     for (const id of soldIds) if (!have.has(id)) out.push({ kind: "deq_missing", title: "Sold, no DEQ row", detail: label(id), unitId: id, tone: "red" });
   }
   // Still on the website after a confirmed sale
-  const live = await db.select().from(listings).where(eq(listings.state, "live"));
+  // Lookups below are batched (one query per list, not one per row): each round trip to Neon costs time.
+  const live = (await db.select().from(listings).where(eq(listings.state, "live"))).filter((l) => byId.get(l.unitId)?.state === "sold");
+  const liveDu = live.length ? await db.select().from(dealUnits).where(inArray(dealUnits.unitId, live.map((l) => l.unitId))) : [];
+  const liveDeals = liveDu.length ? await db.select().from(deals).where(inArray(deals.id, liveDu.map((r) => r.dealId))) : [];
+  const confirmedDeal = new Set(liveDeals.filter((d) => d.confirmedAt).map((d) => d.id));
   for (const l of live) {
-    const u = byId.get(l.unitId);
-    if (!u || u.state !== "sold") continue;
-    const [du] = await db.select().from(dealUnits).where(eq(dealUnits.unitId, u.id));
-    const [d] = du ? await db.select().from(deals).where(eq(deals.id, du.dealId)) : [];
-    if (d?.confirmedAt) out.push({ kind: "listed_after_sale", title: "Still on the website after the sale", detail: `${label(u.id)}${l.lastError ? `: ${l.lastError}` : ""}`, unitId: u.id, tone: "red" });
+    const u = byId.get(l.unitId)!;
+    const du = liveDu.find((r) => r.unitId === u.id);
+    if (du && confirmedDeal.has(du.dealId)) out.push({ kind: "listed_after_sale", title: "Still on the website after the sale", detail: `${label(u.id)}${l.lastError ? `: ${l.lastError}` : ""}`, unitId: u.id, tone: "red" });
   }
   // Commission with no rule
-  for (const c of await db.select().from(commissionLines).where(eq(commissionLines.state, "needs_rule"))) {
-    const [du] = await db.select().from(dealUnits).where(eq(dealUnits.dealId, c.dealId));
+  const needsRule = await db.select().from(commissionLines).where(eq(commissionLines.state, "needs_rule"));
+  const pending = await db.select().from(payments).where(eq(payments.state, "pending"));
+  const dealIds = [...new Set([...needsRule.map((c) => c.dealId), ...pending.map((p) => p.dealId)])];
+  const unitOfDeal = new Map<string, string>();
+  if (dealIds.length) for (const r of await db.select().from(dealUnits).where(inArray(dealUnits.dealId, dealIds))) if (!unitOfDeal.has(r.dealId)) unitOfDeal.set(r.dealId, r.unitId);
+  for (const c of needsRule) {
+    const du = unitOfDeal.has(c.dealId) ? { unitId: unitOfDeal.get(c.dealId)! } : undefined;
     if (du && byId.has(du.unitId)) out.push({ kind: "commission_rule", title: "Commission can't be worked out yet", detail: `${label(du.unitId)}: ${c.rule}`, unitId: du.unitId, tone: "amber" });
   }
   // Payments recorded but not confirmed yet (ACH, QuoteMachine, checks)
-  for (const p of await db.select().from(payments).where(eq(payments.state, "pending"))) {
-    const [du] = await db.select().from(dealUnits).where(eq(dealUnits.dealId, p.dealId));
+  for (const p of pending) {
+    const du = unitOfDeal.has(p.dealId) ? { unitId: unitOfDeal.get(p.dealId)! } : undefined;
     if (du && byId.has(du.unitId)) out.push({ kind: "payment_unconfirmed", title: "Payment to confirm", detail: `${label(du.unitId)}: ${p.source} ${p.outsideId ?? ""}`, unitId: du.unitId, tone: "amber" });
   }
   // Commission plans waiting on the approver, and lines ready for this week's approval
