@@ -1,0 +1,31 @@
+:root { --ink:#1c241c; --muted:#5d6b5d; --line:#d9e0d9; --bg:#f7f9f7; --card:#fff; --green:#2f6b3a; --amber:#9a6a00; --red:#a8322d; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+header { display:flex; gap:16px; align-items:center; padding:10px 16px; background:var(--green); color:#fff; flex-wrap:wrap; }
+header a { color:#fff; text-decoration:none; font-weight:500; }
+header .who { margin-left:auto; opacity:.85; font-size:14px; }
+main { max-width:1000px; margin:0 auto; padding:16px; }
+h1 { font-size:22px; margin:8px 0 16px; } h2 { font-size:17px; margin:20px 0 8px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin-bottom:12px; }
+table { width:100%; border-collapse:collapse; background:var(--card); }
+th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); font-size:14px; vertical-align:top; }
+th { color:var(--muted); font-weight:500; }
+.tone-red { color:var(--red); } .tone-amber { color:var(--amber); } .tone-green { color:var(--green); }
+.pill { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; border:1px solid currentColor; }
+.steps li { list-style:none; padding:6px 0; border-bottom:1px solid var(--line); display:flex; gap:10px; }
+.steps { padding:0; margin:0; }
+.steps .mark { width:18px; text-align:center; }
+form.inline { display:inline; }
+button { background:var(--green); color:#fff; border:0; border-radius:6px; padding:8px 14px; font-size:14px; cursor:pointer; }
+button.quiet { background:#fff; color:var(--green); border:1px solid var(--green); }
+input, select, textarea { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; }
+label { display:block; font-size:13px; color:var(--muted); margin:8px 0 3px; }
+.grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:8px 16px; }
+.muted { color:var(--muted); font-size:13px; }
+.note { padding:8px 10px; border-radius:6px; background:#fff7e0; border:1px solid #f0d58a; margin:8px 0; font-size:14px; }
+.bad { background:#fdecea; border-color:#f3b8b3; }
+@media print { header, .noprint { display:none } body { background:#fff } main { padding:0 } }
+.sticker { width: 2in; text-align: center; font-size: 9pt; }
+.sticker p { margin: 2px 0; }
+.sticker .code { font-family: monospace; font-size: 11pt; letter-spacing: 1px; }
+.form table th { text-align: left; padding-right: 1em; width: 30%; }
