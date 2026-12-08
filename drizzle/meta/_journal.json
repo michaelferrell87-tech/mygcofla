@@ -29,6 +29,13 @@
       "when": 1796712848398,
       "tag": "0003_staff_duties_commission_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796716798034,
+      "tag": "0004_lightspeed_connection",
+      "breakpoints": true
     }
   ]
 }

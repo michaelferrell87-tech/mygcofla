@@ -10,6 +10,8 @@ import { FakeWebsite } from "./website/fake";
 import { GcrWebsite } from "./website/gcr";
 import { FakeDeqWorkbook, GraphDeqWorkbook } from "./graph/deq";
 import { demoLightspeed } from "@/db/seed";
+import { getDb } from "@/db/client";
+import { DbTokens } from "./lightspeed/tokens";
 
 export type Adapters = { lightspeed: LightspeedReader; website: WebsiteAdapter; deqWorkbook: DeqWorkbook };
 
@@ -18,7 +20,7 @@ const g = globalThis as unknown as { __mygcoflaAdapters?: Adapters | null };
 
 export function adapters(): Adapters {
   if (g.__mygcoflaAdapters) return g.__mygcoflaAdapters;
-  const lightspeed = LightspeedClient.configured() ? new LightspeedClient() : demoLightspeed(new FakeLightspeed());
+  const lightspeed = LightspeedClient.configured() ? new LightspeedClient(new DbTokens(getDb)) : demoLightspeed(new FakeLightspeed());
   const site = process.env.WEBSITE_ADAPTER === "gcr" ? new GcrWebsite() : new FakeWebsite();
   const deqWorkbook = process.env.GRAPH_DEQ_WORKBOOK_ID ? new GraphDeqWorkbook() : new FakeDeqWorkbook();
   g.__mygcoflaAdapters = { lightspeed, website: site, deqWorkbook };

@@ -1,9 +1,10 @@
-// Loads config/staff.ts into the database named by DATABASE_URL: adds people who aren't there and
+// Loads the four stores and config/staff.ts into the database named by DATABASE_URL: adds people who aren't there and
 // sets role and duties on those who are (matched by email). Sends nothing. Needs STAFF_CONFIRM=yes.
 //   STAFF_CONFIRM=yes DATABASE_URL=... npx tsx scripts/seed-staff.ts
 import { sql } from "drizzle-orm";
 import { getDb } from "../src/db/client";
-import { people, auditEvents } from "../src/db/schema";
+import { people, auditEvents, stores } from "../src/db/schema";
+import { STORES } from "../src/lib/lightspeedSync";
 import { STAFF } from "../config/staff";
 import { newId } from "../src/lib/util";
 
@@ -11,6 +12,9 @@ async function main() {
   if (process.env.STAFF_CONFIRM !== "yes") throw new Error("Set STAFF_CONFIRM=yes to load the staff list.");
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL isn't set; the demo database seeds itself.");
   const db = await getDb();
+  // The four stores first (intake and staff need them). Their Lightspeed shop ids come from the
+  // Lightspeed screen once Lightspeed is connected.
+  for (const st of STORES) await db.insert(stores).values({ id: st.id, name: st.name }).onConflictDoNothing();
   for (const s of STAFF) {
     if (!s.email) { console.log(`skipped ${s.name}: no email yet (${s.note ?? ""})`); continue; }
     const email = s.email.toLowerCase();
